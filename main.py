@@ -87,14 +87,16 @@ async def stale_resolve_loop() -> None:
     """סוגר אוטומטית אירועים בלי עדכון 3+ שעות. שגיאה בסבב אחד לא מפילה את הוורקר."""
     from store import auto_resolve_stale_reports
 
+    # הבדיקה הראשונה מיד בעלייה: אחרי השבתה ארוכה (כמו חודש וחצי בלי
+    # וורקר) אירועים ישנים נשארו "פעילים", ואין סיבה לחכות עוד 15 דקות.
     while True:
-        await asyncio.sleep(STALE_RESOLVE_CHECK_SEC)
         try:
             n = await asyncio.to_thread(auto_resolve_stale_reports)
             if n:
                 log.info("נסגרו אוטומטית %d אירועים ישנים (3+ שעות בלי עדכון)", n)
         except Exception as exc:
             log.warning("סגירה אוטומטית של אירועים ישנים נכשלה · %s", exc)
+        await asyncio.sleep(STALE_RESOLVE_CHECK_SEC)
 
 
 STARTUP_GRACE_SEC = 25  # ראו הערה לפני הלולאה למטה
