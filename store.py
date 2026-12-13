@@ -400,6 +400,17 @@ def attach_source(report: dict, item: dict, *, append_note: bool = False) -> Non
     }, on_conflict="report_id,source_id,external_id").execute()
 
     patch: dict = {"published_at": datetime.now(timezone.utc).isoformat()}
+    # כרטיס שנוצר בלי מיקום וקיבל אישוש שכן מזהה מקום (גזטיר או AI) —
+    # משלימים את המיקום. בלי ברירת מחדל: "איו"ש" כללי לא מחליף כלום כאן.
+    if not report.get("location_name"):
+        try:
+            from locate import resolve_location
+            probe = dict(item)
+            if resolve_location(probe, allow_default=False):
+                patch.update(location_name=probe["location_name"],
+                             latitude=probe["latitude"], longitude=probe["longitude"])
+        except Exception as exc:
+            log.debug("השלמת מיקום באישוש נכשלה: %s", exc)
     if not already_attached:
         patch["source_count"] = (report.get("source_count") or 1) + 1
     old = _SEVERITY_RANK.get(report.get("severity") or "low", 0)
@@ -679,6 +690,13 @@ def find_latest_report(window_minutes: int = 15, source_id: str | None = None,
 
 def insert_report(item: dict) -> str | None:
     """מוסיף דיווח חדש. מחזיר id, או None אם נדחה ככפילות."""
+    # לכל כרטיס חדש יהיה מיקום: גזטיר ← AI ← גיאוקוד ← אזור ← איו"ש.
+    # אחרי בדיקת הכפילויות בכוונה (ראה locate.py). כשל כאן לא מפיל קליטה.
+    try:
+        from locate import resolve_location
+        resolve_location(item)
+    except Exception as exc:
+        log.warning("קביעת מיקום חלופי נכשלה: %s", exc)
     payload = {
         "title": item["title"],
         "content": item["content"],
