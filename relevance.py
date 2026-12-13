@@ -457,8 +457,15 @@ summary: תקציר מלא בעברית, עד כ-750 תווים (כ-15 שורו�
 
 category: אחת מ: תקיפה, פיגוע, אזעקות, גבול, ביטחון פנים, מדיני, אחר
 
+location: המקום שבו האירוע התרחש, כפי שהוא כתוב בטקסט. יישוב, עיר,
+צומת או מעיין בשם שאינך מכיר או שנראה חדש — מעתיקים אותו בדיוק כפי
+שכתוב ("נעה", "נווה צוף"), לא מדלגים עליו. אם אין מקום מדויק, מחזירים
+את האזור הרחב ביותר שנאמר (שומרון, בנימין, בקעת הירדן, גוש עציון,
+עוטף עזה, גליל, גולן, נגב), ואם אין גם אזור — מחרוזת ריקה. שם אחד
+בלבד, בלי הסברים. אסור להמציא מקום שלא כתוב בטקסט.
+
 החזר JSON בלבד, בלי טקסט נוסף:
-{"relevant": bool, "reason": "נימוק קצר", "category": "...", "severity": "...", "summary": "..."}"""
+{"relevant": bool, "reason": "נימוק קצר", "category": "...", "severity": "...", "summary": "...", "location": "..."}"""
 
 
 def _parse_json_reply(body: str) -> dict | None:
@@ -1559,11 +1566,17 @@ def screen(item: dict, use_ai: bool = True) -> tuple[bool, str, dict]:
     if verdict.get("severity") in ("critical", "high", "medium", "low"):
         item["severity"] = verdict["severity"]
 
+    # מיקום שה-AI זיהה בטקסט — נשמר ב-raw בלבד. store.insert_report
+    # הופך אותו למיקום (גזטיר ← גיאוקוד ← אזור ← איו"ש) רק אחרי בדיקת
+    # הכפילויות, ראה locate.py למה לא כאן.
+    from locate import clean_ai_location
+    ai_location = clean_ai_location(verdict.get("location"))
     item["raw"] = (item.get("raw") or {}) | {
         "filter": "ai",
         "category": verdict.get("category"),
         "reason": verdict.get("reason"),
         "promoted": promoted or None,
+        "ai_location": ai_location,
     }
     label = verdict.get("category", "רלוונטי")
     return True, f"AI · {label}" + (" · קודם" if promoted else ""), item
