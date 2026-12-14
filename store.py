@@ -617,20 +617,80 @@ def auto_resolve_stale_reports() -> int:
     משתמשים על משהו שכבר לא קורה. published_at (לא occurred_at)
     הוא הבדיקה — הוא מה שמתעדכן בכל אישוש (ראה attach_source),
     כלומר "שעה מהעדכון האחרון", לא "שעה מתחילת האירוע".
+
+    בסגירה נכתב גם תקציר AI, פעם אחת לאירוע (ראה add_closing_summary).
+    בעבר תקציר נוצר רק כשהגיעה הודעת סגירה מפורשת, כך שרוב האירועים,
+    שנסגרים בתום 3 שעות, נשארו בלי תקציר בכלל.
     """
     cutoff = (datetime.now(timezone.utc) - timedelta(hours=STALE_RESOLVE_HOURS)).isoformat()
+    closed = 0
     try:
-        result = (
-            db().table("reports")
-            .update({"status": "dismissed", "severity": "low"})
-            .lt("published_at", cutoff)
-            .neq("status", "dismissed")
-            .execute()
+        stale = (
+            db().table("reports").select("id,content")
+            .lt("published_at", cutoff).neq("status", "dismissed")
+            .execute().data or []
         )
-        return len(result.data or [])
+        for row in stale:
+            patch = {"status": "dismissed", "severity": "low"}
+            summarized = add_closing_summary(row.get("content") or "")
+            if summarized:
+                patch["content"] = summarized
+            db().table("reports").update(patch).eq("id", row["id"]).execute()
+            closed += 1
     except Exception as exc:
         log.warning("סגירה אוטומטית של אירועים ישנים נכשלה: %s", exc)
-        return 0
+    try:
+        closed_without = backfill_closing_summaries()
+        if closed_without:
+            log.info("נוספו תקצירי AI ל-%d אירועים שנסגרו קודם", closed_without)
+    except Exception as exc:
+        log.warning("השלמת תקצירים נכשלה: %s", exc)
+    return closed
+
+
+def add_closing_summary(content: str) -> str | None:
+    """מחזיר את התוכן עם "סיכום AI:" בסופו, או None (כבר יש / ה-AI לא זמין)."""
+    if not content or "סיכום AI:" in content:
+        return None
+    try:
+        import relevance
+        summary = relevance.summarize_event(content)
+    except Exception as exc:
+        log.debug("תקציר AI לאירוע נכשל: %s", exc)
+        return None
+    return f"{content}\n\n\nסיכום AI: {summary}" if summary else None
+
+
+SUMMARY_BACKFILL_HOURS = 24
+SUMMARY_BACKFILL_BATCH = 6
+SUMMARY_MAX_ATTEMPTS = 2
+_summary_attempts: dict[str, int] = {}  # לכל אירוע עד 2 ניסיונות בתהליך — בלי לבזבז מכסה בלולאה
+
+
+def backfill_closing_summaries() -> int:
+    """אירועים שנסגרו ב-24 השעות האחרונות בלי תקציר (ה-AI היה בקירור
+    ברגע הסגירה) — מנסים שוב. מוגבל לכמה אירועים לסבב, וה-AI בקירור
+    מחזיר None מיד בלי לצרוך טוקנים, כך שניסיון חוזר זול."""
+    since = (datetime.now(timezone.utc) - timedelta(hours=SUMMARY_BACKFILL_HOURS)).isoformat()
+    rows = (
+        db().table("reports").select("id,content")
+        .eq("status", "dismissed").gt("published_at", since)
+        .not_.ilike("content", "%סיכום AI:%")
+        .order("published_at", desc=True).limit(SUMMARY_BACKFILL_BATCH)
+        .execute().data or []
+    )
+    done = 0
+    for row in rows:
+        rid = str(row["id"])
+        if _summary_attempts.get(rid, 0) >= SUMMARY_MAX_ATTEMPTS:
+            continue
+        _summary_attempts[rid] = _summary_attempts.get(rid, 0) + 1
+        summarized = add_closing_summary(row.get("content") or "")
+        if not summarized:
+            continue
+        db().table("reports").update({"content": summarized}).eq("id", row["id"]).execute()
+        done += 1
+    return done
 
 
 def find_latest_report(window_minutes: int = 15, source_id: str | None = None,
