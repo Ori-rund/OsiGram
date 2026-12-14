@@ -83,6 +83,29 @@ with mock.patch("relevance._set_ai_status"):
     check("נשלחו שתי בדיקות (Groq, Gemini)", len(calls), 2)
     check("הפרומפט בבדיקה קצר מ-60 תווים", all(n < 60 for n in sizes), True)
 
+
+    print("── Gemini: וריאנטי חשיבה ──")
+    reset(); calls.clear(); r._gemini_thinking_idx.clear()
+    seq = {"n": 0}
+    def gem_post(url, **kw):
+        calls.append(("gem", kw["json"]["generationConfig"]))
+        seq["n"] += 1
+        return Resp(400 if seq["n"] < 3 else 200, gem=True)
+    with mock.patch("httpx.post", gem_post):
+        out = r._call_gemini_api("טקסט", model="gemini-3.5-flash-lite")
+    check("400 פעמיים ואז הצלחה בלי thinkingConfig", ("thinkingConfig" in calls[0][1], "thinkingConfig" in calls[1][1], "thinkingConfig" in calls[2][1]), (True, True, False))
+    check("התקבלה תשובה", out, {"relevant": True})
+    check("המודל זוכר את הווריאנט שעבד", r._gemini_thinking_idx.get("gemini-3.5-flash-lite"), 2)
+
+    print("── בדיקת עלייה: מודל ראשון שגוי, שני תקין ──")
+    reset(); calls.clear(); r._gemini_thinking_idx.clear()
+    status_calls = []
+    with mock.patch("httpx.post", fake_post({"gemini-3.5-flash-lite": 404})), \
+         mock.patch("relevance._recently_rate_limited", return_value=False), \
+         mock.patch("relevance._set_ai_status", side_effect=lambda p, ok, d="": status_calls.append((p, ok))):
+        r.selftest_ai_providers()
+    check("Gemini נחשב מחובר כי המודל השני עונה", ("gemini", True) in status_calls, True)
+
     print("── תקציר אירוע ──")
     reset()
     with mock.patch("relevance._call_ai", return_value={"summary": "ירי בנעה. אין נפגעים."}) as m:
