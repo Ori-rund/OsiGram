@@ -77,12 +77,12 @@ class Settings:
 
     @property
     def ai_filter_ready(self) -> bool:
-        # mistral נקרא ישירות מ-os.getenv בתוך relevance.py (לא עבר
-        # ל-Settings), אז בודקים אותו גם כאן ישירות — אחרת "סינון
-        # AI: כבוי" יתועד גם כשיש מפתח mistral תקין.
+        # OpenRouter נקרא ישירות מ-os.getenv בתוך relevance.py (לא עבר
+        # ל-Settings), אז בודקים אותו גם כאן — אחרת "סינון AI: כבוי"
+        # יתועד גם כשיש מפתח תקין.
         return bool(
             self.groq_api_key or self.gemini_api_key or self.anthropic_api_key
-            or os.getenv("MISTRAL_API_KEY", "").strip()
+            or os.getenv("OPENROUTER_API_KEY", "").strip()
         )
 
 
