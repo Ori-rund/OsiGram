@@ -36,41 +36,51 @@ ANTHROPIC_API_KEY = os.getenv("ANTHROPIC_API_KEY", "").strip()
 MODEL = os.getenv("FILTER_MODEL", "claude-haiku-4-5-20251001")
 API_URL = "https://api.anthropic.com/v1/messages"
 
-# Gemini — חינמי, מפתח מ-aistudio.google.com/apikey. המכסה היומית
-# (Free tier, בלי חיוב ב-Google Cloud) התבררה לא אמינה בפועל: קורסת
-# באמצע היום ולא בהכרח מתאפסת בחצות שעון ישראל (המכסה מתאפסת לפי
-# חצות Pacific Time, לא UTC ולא IL — לכן "עבר יום" לא תמיד מספיק).
+def _csv_env(name: str, default: str) -> list[str]:
+    """רשימת מודלים מ-env מופרדת בפסיקים, בסדר עדיפות; כפילויות מוסרות."""
+    raw = os.getenv(name, "").strip() or default
+    seen: list[str] = []
+    for part in raw.split(","):
+        part = part.strip()
+        if part and part not in seen:
+            seen.append(part)
+    return seen
+
+
+# ── מאגרי מודלים לכל ספק ──
+# מכסות חינמיות נספרות *לכל מודל בנפרד* (Groq: 200K טוקנים ליום למודל,
+# ארגון אחד; Gemini: לפי מודל, מתאפס בחצות Pacific). לכן במקום מודל אחד
+# לכל ספק יש רשימה: כשמודל מגיע למכסה עוברים לבא, והמכסה הכוללת פי כמה.
+# מודל שמחזיר 400/404 (שם לא תקף / לא נתמך) מושתק לשעה ולא פוגע בשאר.
+
+# Gemini — מפתח מ-aistudio.google.com/apikey. Flash-Lite קודם: זול יותר
+# ובדרך כלל מכסה יומית גדולה יותר, ומספיק למשימת סיווג קצרה.
 GEMINI_API_KEY = os.getenv("GEMINI_API_KEY", "").strip()
 GEMINI_MODEL = os.getenv("GEMINI_MODEL", "gemini-3.6-flash")
-GEMINI_URL = (
-    f"https://generativelanguage.googleapis.com/v1beta/models/{GEMINI_MODEL}:generateContent"
-)
+GEMINI_MODELS = _csv_env("GEMINI_MODELS", f"gemini-3.5-flash-lite,{GEMINI_MODEL}")
 
-# Groq — חינמי (מכסה נדיבה יותר בפועל מ-Gemini free tier), מפתח מ-
-# console.groq.com/keys. API תואם-OpenAI, מודלים פתוחים במהירות
-# גבוהה. שני ניסיונות לצמצם ל-8B/20B (מכסה גדולה יותר) נכשלו בפועל
-# (llama-3.1-8b-instant: 404, מוצא משימוש לגמרי; openai/gpt-oss-20b:
-# 400 Bad Request, כנראה חוסר תאימות ל-response_format שהקוד שולח).
-# gpt-oss-120b הוא המודל היחיד שאומת בפועל כעובד מול המפתח הזה —
-# חוזר אליו כברירת מחדל בטוחה; אופטימיזציית מכסה דורשת בדיקה חיה
-# מול לוגי Railway בפועל, לא ניחוש נוסף.
+
+def _gemini_url(model: str) -> str:
+    return f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent"
+
+
+# Groq — מפתח מ-console.groq.com/keys, API תואם-OpenAI. לפי טבלת המגבלות
+# הרשמית (console.groq.com/docs/rate-limits) לכל אחד משלושת המודלים
+# החינמיים 200K טוקנים ליום ו-8K טוקנים לדקה, כל אחד בנפרד.
 GROQ_API_KEY = os.getenv("GROQ_API_KEY", "").strip()
 GROQ_MODEL = os.getenv("GROQ_MODEL", "openai/gpt-oss-120b")
+GROQ_MODELS = _csv_env("GROQ_MODELS", f"{GROQ_MODEL},openai/gpt-oss-20b,qwen/qwen3.8-27b")
 GROQ_URL = "https://api.groq.com/openai/v1/chat/completions"
 
-# Mistral AI — ספק שלישי, חינמי (בלי כרטיס אשראי בשום שלב, רק אימות
-# טלפון), מפתח מ-console.mistral.ai. נוסף אחרי ש-Groq ו-Gemini נכנסו
-# יחד ל-429 באותו חלון זמן (ראה _call_ai) — שלישי עצמאי לגמרי מקטין
-# את הסיכוי ששלושתם ייפלו בו-זמנית. (ניסינו קודם את SambaNova —
-# למרות שהשיווק טוען "בלי כרטיס", בבדיקה בפועל כל קריאה חזרה עם
-# 402 Payment Required גם בדגם שאמור להיות בטייר החינמי; הוחלף.
-# ניסינו אחר כך גם את Cerebras — אותה בעיה בדיוק: "בלי כרטיס" רק
-# עד שרוצים לקבל תשובה בפועל (Cloud Playground: "API access isn't
-# active yet — add a payment method"). הוסר.)
-MISTRAL_API_KEY = os.getenv("MISTRAL_API_KEY", "").strip()
-MISTRAL_MODEL = os.getenv("MISTRAL_MODEL", "mistral-small-latest")
-MISTRAL_URL = "https://api.mistral.ai/v1/chat/completions"
+# OpenRouter — ספק אחרון ואופציונלי (מודלים ":free", בלי כרטיס אשראי).
+# פעיל רק אם יש OPENROUTER_API_KEY. מכסה חינמית צנועה, לכן רק רשת ביטחון.
+OPENROUTER_API_KEY = os.getenv("OPENROUTER_API_KEY", "").strip()
+OPENROUTER_MODELS = _csv_env(
+    "OPENROUTER_MODELS", "openai/gpt-oss-120b:free,meta-llama/llama-3.3-70b-instruct:free"
+)
+OPENROUTER_URL = "https://openrouter.ai/api/v1/chat/completions"
 
+# Mistral הוסר: ה-API החזיר 402 (billing_no_api_budget_configured).
 MIN_HEBREW_RATIO = 0.25   # מתחת לזה — לא באמת טקסט עברי
 SUMMARY_MAX_CHARS = 750   # עד כ-15 שורות בעמוד פרטי הדיווח
 
@@ -324,7 +334,7 @@ def hard_block(text: str) -> str | None:
 # ─────────────────────────────────────────────────────────────
 # מסנן 2 · שיקול דעת עריכתי
 # ─────────────────────────────────────────────────────────────
-SYSTEM_PROMPT = """אתה עורך חדשות בטחוני במערכת OSINT ישראלית.
+SYSTEM_PROMPT_FULL = """אתה עורך חדשות בטחוני במערכת OSINT ישראלית.
 תפקידך להחליט אילו ידיעות מגיעות ללוח המחוונים, ולסכם אותן.
 
 הקו העריכתי: הלוח מציג אירועים שמשפיעים ישירות על ישראלים.
@@ -467,6 +477,38 @@ location: המקום שבו האירוע התרחש, כפי שהוא כתוב ב
 החזר JSON בלבד, בלי טקסט נוסף:
 {"relevant": bool, "reason": "נימוק קצר", "category": "...", "severity": "...", "summary": "...", "location": "..."}"""
 
+# הפרומפט שנשלח בפועל: דחוס (כ-2.4K תווים במקום כ-7.8K). אותם כללים עריכתיים,
+# בלי הדוגמאות הארוכות, ובלי שדה summary — תקציר נכתב פעם אחת בסגירת אירוע
+# (summarize_event), לא בכל הודעה. FILTER_PROMPT=full מחזיר את המלא לשחזור.
+SYSTEM_PROMPT_COMPACT = """אתה עורך חדשות ביטחוני במערכת OSINT ישראלית ומחליט אם ידיעה מקבלת כרטיס בפיד.
+הקו: רק אירועים מתפרצים שמשפיעים ישירות על ישראלים ומתרחשים עכשיו.
+
+relevant=true, לפי חשיבות:
+1. שיגורים לעבר ישראל: טילים, רקטות, כטב"מים, רחפנים מאיראן, תימן, לבנון, עזה, סוריה.
+2. פיגועים, בעיקר ביו"ש: ירי, דקירה, דריסה, מטען, בקבוק תבערה, יידוי אבנים עם נפגעים. יידוי אבן בודד בלי נפגעים הוא שגרה: false.
+3. ירי מתפרץ ברקע ביטחוני או לאומני.
+4. אזעקות, צבע אדום, הנחיות פיקוד העורף. "פיצוץ שנשמע" בלי אימות, בלי גורם מזוהה ובלי נפגעים הוא שמועה: false.
+5. חדירות גבול, ניסיון חטיפה, כוננות.
+6. פשיטה או מבצע דרמטי לסיכול פיגוע (כוחות מיוחדים, מסוק, עימות אש). לא מעצר שגרתי שמדווח כידיעה יבשה, ולא מעצר באיחור של חודשים על אירוע ישן. הפער הזמני קובע, לא הדרמטיות.
+7. החלטה מדינית-ביטחונית עם השפעה מיידית (סגירת מעבר בעקבות איום, כוננות). לא החלטות ועדה, תקציב או סמכויות.
+
+relevant=false:
+- תקיפות צה"ל בעזה, לבנון או סוריה בלי פגיעה או איום על ישראלים.
+- תאונות דרכים, מזג אוויר, תוכן ממומן, אסון אישי או משפחתי בלי זיקה ביטחונית, ספורט, בידור, כלכלה.
+- תקלה טכנית בציוד שלנו (כטב"ם שנפל בתקלה), תרגיל.
+- חדשות חוץ בלי זיקה לישראל. גם איראן, כשזו עובדה, הערכה או תמונות לווין ולא שיגור או ירי עכשיו.
+- פוליטיקה פנימית, החלטות ועדות ממשלה.
+- פשיעה אזרחית. אם הרקע מוצהר פלילי: false תמיד, גם עם מילת טיל או ירי. "רקע לאומני" קובע רק עם מעשה אלים בפועל (ירי, דקירה, מטען, תקיפה פיזית). מעשה שנאה או ונדליזם בלי נשק ובלי נפגעים: false.
+- לא אירוע מתפרץ: דיווח על אתמול או ימים קודמים; הצהרה, הכחשה, תגובה, פרשנות, ניתוח, תחקיר, ראיון; סיכום מצטבר או הודעת דובר על מבצע מתמשך (מספרי מעצרים או נשק מתקופה לא מוגדרת); טור דעה או שאלה רטורית שמקדמים עמדה בלי לתאר מה קרה, איפה ומתי.
+אירוע בלי סמן זמן נחשב מתפרץ: "פיגוע בצומת, המחבל נוטרל" הוא אירוע חי.
+
+severity: critical (הרוגים, פיגוע מתמשך, מטח כבד) | high (פצועים, אזעקות, יירוט, תקיפה פעילה) | medium (חשד, מעצר, עימותים) | low (סיכום, עדכון, חזרה לשגרה)
+category: תקיפה | פיגוע | אזעקות | גבול | ביטחון פנים | מדיני | אחר
+location: המקום שבו האירוע התרחש, כפי שכתוב בטקסט. יישוב, עיר, צומת או מעיין בשם שנראה לך חדש או לא מוכר: מעתיקים בדיוק כפי שכתוב ("נעה"), לא מדלגים. אין מקום מדויק: האזור הרחב שנאמר (שומרון, בנימין, בקעת הירדן, גוש עציון, עוטף עזה, גליל, גולן, נגב). אין גם אזור: "". שם אחד, בלי הסברים, ואסור להמציא מקום שלא כתוב.
+
+החזר JSON בלבד: {"relevant": bool, "reason": "עד 8 מילים", "category": "...", "severity": "...", "location": "..."}"""
+SYSTEM_PROMPT = SYSTEM_PROMPT_FULL if os.getenv("FILTER_PROMPT", "").strip().lower() == "full" else SYSTEM_PROMPT_COMPACT
+
 
 def _parse_json_reply(body: str) -> dict | None:
     """מחלץ אובייקט JSON מתשובת מודל, גם אם עטוף ב-```json או בטקסט מסביב."""
@@ -502,39 +544,81 @@ _provider_backoff_sec: dict[str, float] = {}
 _provider_cooldown_until: dict[str, float] = {}
 
 
-def _in_cooldown(provider: str) -> bool:
-    return time.time() < _provider_cooldown_until.get(provider, 0.0)
+_dead_until: dict[str, float] = {}      # מודל שחזר 400/404 — מושתק זמן ארוך
+_last_http_status: dict[str, int] = {}  # סטטוס HTTP אחרון לכל יעד (לבדיקת עלייה)
+_DEAD_SEC = 3600.0
+
+# טקסט שנשלח ל-AI נחתך: רוב המידע בסיווג נמצא בתחילת ההודעה, וכל 1,000
+# תווים בעברית הם כ-500 טוקנים מהמכסה היומית.
+CLASSIFY_INPUT_CHARS = 1200
+OTHER_INPUT_CHARS = 2000
+CLASSIFY_MAX_TOKENS = 300
 
 
-def _note_rate_limited(provider: str, status_code: int = 429) -> None:
-    """קירור על 429 (מכסה) וגם 402 (חשבון לא מאושר לחיוב) — שניהם
-    כשל שלא ייפתר בניסיון החוזר הבא, בניגוד לשגיאת רשת חולפת."""
-    prev = _provider_backoff_sec.get(provider, 0.0)
+def _target_key(provider: str, model: str) -> str:
+    return f"{provider}:{model}"
+
+
+def _provider_models(provider: str) -> list[str]:
+    return {"groq": GROQ_MODELS, "gemini": GEMINI_MODELS, "openrouter": OPENROUTER_MODELS}.get(provider, [])
+
+
+def _in_cooldown(target: str) -> bool:
+    """target הוא ספק ("groq", כל מודליו) או יעד בודד ("groq:openai/gpt-oss-120b")."""
+    now = time.time()
+    if ":" in target:
+        return now < max(_provider_cooldown_until.get(target, 0.0), _dead_until.get(target, 0.0))
+    models = _provider_models(target)
+    return bool(models) and all(_in_cooldown(_target_key(target, m)) for m in models)
+
+
+def _note_rate_limited(target: str, status_code: int = 429) -> None:
+    """קירור יעד על 429 (מכסה) או 402 (חשבון לא מאושר לחיוב) — שניהם כשל
+    שלא ייפתר בניסיון החוזר הבא, בניגוד לשגיאת רשת חולפת. הסטטוס של
+    הספק כולו נשבר רק כשכל המודלים שלו בקירור."""
+    prev = _provider_backoff_sec.get(target, 0.0)
     backoff = min(prev * _BACKOFF_MULTIPLIER, _BACKOFF_MAX_SEC) if prev else _BACKOFF_INITIAL_SEC
-    _provider_backoff_sec[provider] = backoff
-    _provider_cooldown_until[provider] = time.time() + backoff
-    _set_ai_status(provider, False, f"{status_code} · בקירור ל-{int(backoff)} שניות")
+    _provider_backoff_sec[target] = backoff
+    _provider_cooldown_until[target] = time.time() + backoff
+    provider = target.split(":", 1)[0]
+    if _in_cooldown(provider):
+        _set_ai_status(provider, False, f"{status_code} · כל המודלים בקירור")
 
 
-def _note_provider_ok(provider: str) -> None:
-    _provider_backoff_sec.pop(provider, None)
-    _provider_cooldown_until.pop(provider, None)
+def _note_provider_ok(target: str) -> None:
+    _provider_backoff_sec.pop(target, None)
+    _provider_cooldown_until.pop(target, None)
+    _dead_until.pop(target, None)
 
 
-def _call_gemini_api(text: str, timeout: float = 20.0, system_prompt: str = None) -> dict | None:
-    """קריאה אחת ל-Gemini. מחזיר None בכל כשל — הקורא נופל להיוריסטיקה."""
+def _handle_http_error(provider: str, model: str, exc: httpx.HTTPStatusError) -> None:
+    target = _target_key(provider, model)
+    code = exc.response.status_code
+    _last_http_status[target] = code
+    if code in (429, 402):
+        _note_rate_limited(target, code)
+    elif code in (400, 404):
+        _dead_until[target] = time.time() + _DEAD_SEC
+    log.warning("קריאת AI נכשלה · %s · %s · %s", target, code, exc.response.text[:160])
+
+
+def _call_gemini_api(text: str, model: str | None = None, timeout: float = 20.0,
+                     system_prompt: str | None = None, max_tokens: int = CLASSIFY_MAX_TOKENS) -> dict | None:
+    """קריאה אחת למודל Gemini. מחזיר None בכל כשל — הקורא נופל הלאה."""
+    model = model or GEMINI_MODELS[0]
+    target = _target_key("gemini", model)
     try:
         response = httpx.post(
-            GEMINI_URL,
+            _gemini_url(model),
             timeout=timeout,
             # המפתח בכותרת ולא ב-query string: אחרת הוא מופיע בכתובת
             # שבהודעת השגיאה של httpx ונכתב ללוגים של Railway.
             headers={"content-type": "application/json", "x-goog-api-key": GEMINI_API_KEY},
             json={
-                "contents": [{"parts": [{"text": text[:2000]}]}],
+                "contents": [{"parts": [{"text": text}]}],
                 "systemInstruction": {"parts": [{"text": system_prompt or SYSTEM_PROMPT}]},
                 "generationConfig": {
-                    "maxOutputTokens": 700,
+                    "maxOutputTokens": max_tokens,
                     "responseMimeType": "application/json",
                     # בלי זה מודלי gemini-3.x "חושבים" בתוך אותה תקרת
                     # טוקנים לפני שהם כותבים תשובה — על משימת סיווג
@@ -544,88 +628,70 @@ def _call_gemini_api(text: str, timeout: float = 20.0, system_prompt: str = None
             },
         )
         response.raise_for_status()
+        _last_http_status[target] = response.status_code
         body = response.json()["candidates"][0]["content"]["parts"][0]["text"].strip()
     except httpx.HTTPStatusError as exc:
-        if exc.response.status_code in (429, 402):
-            _note_rate_limited("gemini", exc.response.status_code)
-        log.warning("קריאת סיווג נכשלה · Gemini · %s · %s", exc, exc.response.text[:200])
+        _handle_http_error("gemini", model, exc)
         return None
     except Exception as exc:
-        log.warning("קריאת סיווג נכשלה · Gemini · %s", exc)
+        log.warning("קריאת AI נכשלה · %s · %s", target, exc)
         return None
-    _note_provider_ok("gemini")
+    _note_provider_ok(target)
     return _parse_json_reply(body)
 
 
-def _call_groq_api(text: str, timeout: float = 20.0, system_prompt: str = None) -> dict | None:
-    """קריאה אחת ל-Groq (API תואם-OpenAI). מחזיר None בכל כשל — הקורא נופל הלאה."""
+def _call_openai_compat(provider: str, url: str, key: str, model: str, text: str,
+                        timeout: float, system_prompt: str | None, max_tokens: int,
+                        extra: dict | None = None) -> dict | None:
+    target = _target_key(provider, model)
+    payload = {
+        "model": model,
+        "messages": [
+            {"role": "system", "content": system_prompt or SYSTEM_PROMPT},
+            {"role": "user", "content": text},
+        ],
+        "max_tokens": max_tokens,
+        "response_format": {"type": "json_object"},
+    }
+    if extra:
+        payload.update(extra)
     try:
         response = httpx.post(
-            GROQ_URL,
-            timeout=timeout,
-            headers={
-                "Authorization": f"Bearer {GROQ_API_KEY}",
-                "content-type": "application/json",
-            },
-            json={
-                "model": GROQ_MODEL,
-                "messages": [
-                    {"role": "system", "content": system_prompt or SYSTEM_PROMPT},
-                    {"role": "user", "content": text[:2000]},
-                ],
-                "max_tokens": 700,
-                "response_format": {"type": "json_object"},
-            },
+            url, timeout=timeout, json=payload,
+            headers={"Authorization": f"Bearer {key}", "content-type": "application/json"},
         )
         response.raise_for_status()
-        body = response.json()["choices"][0]["message"]["content"].strip()
+        _last_http_status[target] = response.status_code
+        body = (response.json()["choices"][0]["message"].get("content") or "").strip()
     except httpx.HTTPStatusError as exc:
-        if exc.response.status_code in (429, 402):
-            _note_rate_limited("groq", exc.response.status_code)
-        log.warning("קריאת סיווג נכשלה · Groq · %s · %s", exc, exc.response.text[:200])
+        _handle_http_error(provider, model, exc)
         return None
     except Exception as exc:
-        log.warning("קריאת סיווג נכשלה · Groq · %s", exc)
+        log.warning("קריאת AI נכשלה · %s · %s", target, exc)
         return None
-    _note_provider_ok("groq")
+    _note_provider_ok(target)
     return _parse_json_reply(body)
 
 
-def _call_mistral_api(text: str, timeout: float = 20.0, system_prompt: str = None) -> dict | None:
-    """קריאה אחת ל-Mistral (API תואם-OpenAI). מחזיר None בכל כשל — הקורא נופל הלאה."""
-    try:
-        response = httpx.post(
-            MISTRAL_URL,
-            timeout=timeout,
-            headers={
-                "Authorization": f"Bearer {MISTRAL_API_KEY}",
-                "content-type": "application/json",
-            },
-            json={
-                "model": MISTRAL_MODEL,
-                "messages": [
-                    {"role": "system", "content": system_prompt or SYSTEM_PROMPT},
-                    {"role": "user", "content": text[:2000]},
-                ],
-                "max_tokens": 700,
-                "response_format": {"type": "json_object"},
-            },
-        )
-        response.raise_for_status()
-        body = response.json()["choices"][0]["message"]["content"].strip()
-    except httpx.HTTPStatusError as exc:
-        if exc.response.status_code in (429, 402):
-            _note_rate_limited("mistral", exc.response.status_code)
-        log.warning("קריאת סיווג נכשלה · Mistral · %s · %s", exc, exc.response.text[:200])
-        return None
-    except Exception as exc:
-        log.warning("קריאת סיווג נכשלה · Mistral · %s", exc)
-        return None
-    _note_provider_ok("mistral")
-    return _parse_json_reply(body)
+def _call_groq_api(text: str, model: str | None = None, timeout: float = 20.0,
+                   system_prompt: str | None = None, max_tokens: int = CLASSIFY_MAX_TOKENS) -> dict | None:
+    """Groq (תואם-OpenAI). במודלי gpt-oss ה"חשיבה" הנסתרת נספרת מהמכסה —
+    reasoning_effort=low מקטין אותה בהרבה, וזה מספיק לסיווג קצר."""
+    model = model or GROQ_MODELS[0]
+    extra = {"reasoning_effort": "low"} if model.startswith("openai/gpt-oss") else None
+    return _call_openai_compat("groq", GROQ_URL, GROQ_API_KEY, model, text, timeout,
+                               system_prompt, max_tokens, extra)
 
 
-def _call_api(text: str, timeout: float = 20.0, system_prompt: str = None) -> dict | None:
+def _call_openrouter_api(text: str, model: str | None = None, timeout: float = 30.0,
+                         system_prompt: str | None = None, max_tokens: int = CLASSIFY_MAX_TOKENS) -> dict | None:
+    model = model or OPENROUTER_MODELS[0]
+    return _call_openai_compat("openrouter", OPENROUTER_URL, OPENROUTER_API_KEY, model, text,
+                               timeout, system_prompt, max_tokens)
+
+
+def _call_api(text: str, timeout: float = 20.0, system_prompt: str | None = None,
+              max_tokens: int = CLASSIFY_MAX_TOKENS) -> dict | None:
     """קריאה אחת ל-Claude. מחזיר None בכל כשל — הקורא נופל להיוריסטיקה."""
     try:
         response = httpx.post(
@@ -638,9 +704,9 @@ def _call_api(text: str, timeout: float = 20.0, system_prompt: str = None) -> di
             },
             json={
                 "model": MODEL,
-                "max_tokens": 700,
+                "max_tokens": max_tokens,
                 "system": system_prompt or SYSTEM_PROMPT,
-                "messages": [{"role": "user", "content": text[:2000]}],
+                "messages": [{"role": "user", "content": text}],
             },
         )
         response.raise_for_status()
@@ -651,40 +717,64 @@ def _call_api(text: str, timeout: float = 20.0, system_prompt: str = None) -> di
     return _parse_json_reply(body)
 
 
-def _call_ai(text: str, system_prompt: str = None) -> dict | None:
-    """מנתב בין הספקים המוגדרים, לפי סדר עדיפות: Groq ← Mistral ← Gemini ← Claude.
+_PROVIDER_CALLERS = {"groq": _call_groq_api, "gemini": _call_gemini_api, "openrouter": _call_openrouter_api}
 
-    כל ספק שנכשל (מכסה, שגיאת רשת) מפיל לספק הבא באותה קריאה —
-    לא רק כשהמפתח שלו חסר לגמרי. ספק שנמצא כרגע בקירור (429 קודם,
-    ראה _note_rate_limited) מדולג בלי בקשת HTTP בכלל, כדי לא
-    להמשיך להכות על ספק שכבר אמר "לא עכשיו". Gemini אחרון בכוונה —
-    המכסה היומית שלו בפועל התבררה הנמוכה ביותר מבין השלושה.
 
-    system_prompt מאפשר להשתמש באותה שרשרת ספקים/קירור למשימות אחרות
-    חוץ מסיווג רלוונטיות (ראה judge_same_event) — ברירת המחדל None
-    משאירה את ההתנהגות הרגילה (SYSTEM_PROMPT של הסיווג).
+def _provider_key(provider: str) -> str:
+    return {"groq": GROQ_API_KEY, "gemini": GEMINI_API_KEY, "openrouter": OPENROUTER_API_KEY}[provider]
+
+
+def _call_ai(text: str, system_prompt: str | None = None, max_tokens: int = CLASSIFY_MAX_TOKENS,
+             input_chars: int | None = None) -> dict | None:
+    """מנתב בין היעדים (ספק × מודל) לפי סדר: Groq ← Gemini ← OpenRouter ← Claude.
+
+    יעד שנכשל (מכסה, שגיאה) מפיל ליעד הבא באותה קריאה. יעד בקירור (429
+    קודם) מדולג בלי בקשת HTTP בכלל. system_prompt מאפשר להשתמש באותה
+    שרשרת למשימות אחרות (איחוד, סיכום) — ברירת המחדל היא פרומפט הסיווג.
     """
-    providers = (
-        ("groq", GROQ_API_KEY, _call_groq_api),
-        ("mistral", MISTRAL_API_KEY, _call_mistral_api),
-        ("gemini", GEMINI_API_KEY, _call_gemini_api),
-    )
-    for name, key, call in providers:
-        if not key or _in_cooldown(name):
+    limit = input_chars or (CLASSIFY_INPUT_CHARS if system_prompt is None else OTHER_INPUT_CHARS)
+    text = text[:limit]
+    for provider in ("groq", "gemini", "openrouter"):
+        if not _provider_key(provider):
             continue
-        result = call(text, system_prompt=system_prompt)
-        # מעדכן בכל ניסיון בפועל, לא רק בהצלחה — אחרת ספק שנכשל
-        # נשאר תקוע על הסטטוס הישן שלו (או "בודק..." אם עוד לא
-        # נוסה כלל) גם כשהוא בבירור לא זמין כרגע. כשל-429 כבר
-        # מעדכן דרך _note_rate_limited, כדי לכלול את פרטי הקירור.
-        if result is not None:
-            _set_ai_status(name, True)
-            return result
-        if not _in_cooldown(name):
-            _set_ai_status(name, False)
+        caller = _PROVIDER_CALLERS[provider]
+        for model in _provider_models(provider):
+            if _in_cooldown(_target_key(provider, model)):
+                continue
+            result = caller(text, model=model, system_prompt=system_prompt, max_tokens=max_tokens)
+            if result is not None:
+                _set_ai_status(provider, True)
+                return result
+        if not _in_cooldown(provider):
+            _set_ai_status(provider, False)
     if ANTHROPIC_API_KEY:
-        return _call_api(text, system_prompt=system_prompt)
+        return _call_api(text, system_prompt=system_prompt, max_tokens=max_tokens)
     return None
+
+
+# מטמון פסקי דין: אותה הודעה (העברה בין ערוצים) לא עולה טוקנים פעמיים.
+_VERDICT_TTL_SEC = 6 * 3600
+_VERDICT_MAX = 400
+_verdict_cache: dict[str, tuple[float, dict]] = {}
+
+
+def _verdict_key(text: str) -> str:
+    import hashlib
+    return hashlib.sha1(normalize_for_match(text)[:CLASSIFY_INPUT_CHARS].encode("utf-8")).hexdigest()
+
+
+def _classify_cached(text: str) -> dict | None:
+    key = _verdict_key(text)
+    hit = _verdict_cache.get(key)
+    if hit and time.time() - hit[0] < _VERDICT_TTL_SEC:
+        return hit[1]
+    verdict = _call_ai(text)
+    if verdict is not None:
+        if len(_verdict_cache) >= _VERDICT_MAX:
+            oldest = min(_verdict_cache, key=lambda k: _verdict_cache[k][0])
+            _verdict_cache.pop(oldest, None)
+        _verdict_cache[key] = (time.time(), verdict)
+    return verdict
 
 
 # ── איחוד דיווחים שההיוריסטיקה מפספסת ──
@@ -770,15 +860,26 @@ SUMMARY_SYSTEM_PROMPT = """אתה עורך חדשות ביטחוני שמסכם 
 
 
 def summarize_event(full_story: str) -> str | None:
-    """מסכם רצף עדכונים כרונולוגי לפסקה אחת. None אם ה-AI לא זמין/נכשל."""
+    """מסכם רצף עדכונים כרונולוגי לפסקה אחת. None אם ה-AI לא זמין/נכשל.
+
+    נקרא פעם אחת לאירוע, ברגע שהוא נסגר (store). הפרומפט קצר, והקלט מוגבל
+    ל-2,500 התווים הראשונים — עלות של כאלף טוקנים לאירוע, בלי קשר לכמה
+    עדכונים נוספו בדרך (בכוונה אין סיכום "חי" שמתעדכן אחרי כל דיווח).
+    """
     text = (full_story or "").strip()
-    if not text:
+    if len(text) < 80:
         return None
-    result = _call_ai(text[:3000], system_prompt=SUMMARY_SYSTEM_PROMPT)
+    result = _call_ai(text, system_prompt=SUMMARY_SYSTEM_PROMPT, max_tokens=500, input_chars=2500)
     if not result:
         return None
     summary = result.get("summary")
-    return summary.strip() if isinstance(summary, str) and summary.strip() else None
+    if not isinstance(summary, str) or not summary.strip():
+        return None
+    summary = summary.strip()
+    if _has_fabricated_casualties(summary, text):
+        log.warning("תקציר אירוע נפסל: נפגעים שלא במקור")
+        return None
+    return summary
 
 
 def _recently_rate_limited(provider: str) -> bool:
@@ -809,30 +910,32 @@ def _recently_rate_limited(provider: str) -> bool:
     return (datetime.now(timezone.utc) - ts).total_seconds() < _BACKOFF_MAX_SEC
 
 
-_STARTUP_PROBE = "בדיקת מערכת: אזעקות בשדרות, אין נפגעים"
+_STARTUP_PROBE_PROMPT = 'החזר JSON בלבד: {"ok": true}'
+_STARTUP_PROBE_TEXT = "ping"
 
 
 def selftest_ai_providers() -> None:
-    """בודק כל ספק מוגדר פעם אחת בעליית התהליך, כדי לזרוע סטטוס.
+    """בדיקת חיבור קלה לכל ספק מוגדר, בעליית התהליך, כדי לזרוע סטטוס.
 
-    בלי זה, התג "מנוע ה-AI מחובר" נשאר על "בודק סטטוס..." עד
-    שמגיעה הודעה אמיתית שדורשת AI — יכול לקחת זמן רב בשקט. שרשרת
-    ה-fallback הרגילה ב-_call_ai גם לא הייתה עוזרת כאן: היא עוצרת
-    אצל הספק הראשון שמצליח, והבאים בתור לעולם לא נבדקים. כאן בודקים
-    את כל ספק בנפרד, במפורש, בלי קשר להצלחה של האחר.
+    בעבר נשלח לכל ספק פרומפט הסיווג המלא (אלפי טוקנים), בכל דיפלוי — ועם
+    כמה דיפלויים ביום (כל העלאה ל-GitHub מפעילה אחד) זה בלע חלק ניכר
+    מהמכסה היומית על בדיקה בלבד. עכשיו: פרומפט של שורה אחת, כ-30 טוקנים,
+    למודל הראשון של כל ספק. ההצלחה נקבעת לפי סטטוס ה-HTTP ולא לפי פענוח
+    ה-JSON (מודל חושב עלול לחתוך את התשובה, והחיבור עדיין תקין).
+    ספק שנמצא בקירור, או שקיבל 429/402 בדקות האחרונות, מדולג.
     """
-    # מדלגים על ספק שכבר בקירור — קריאת בדיקה נוספת רק מאריכה את
-    # הקירור שלו בלי לבדוק שום דבר חדש. _in_cooldown בודק זיכרון
-    # תהליך נוכחי (לא עוזר בעליית תהליך טרייה — כל דיפלוי מתחיל עם
-    # זיכרון ריק), ולכן גם _recently_rate_limited שבודק את הסטטוס
-    # השמור ב-DB מהתהליך הקודם. עם כמה דיפלויים ברצף (יום עבודה
-    # טיפוסי) זה היה צורב עוד ועוד מכסה על בדיקות שהתוצאה כבר ידועה.
-    if GEMINI_API_KEY and not _in_cooldown("gemini") and not _recently_rate_limited("gemini"):
-        _set_ai_status("gemini", _call_gemini_api(_STARTUP_PROBE) is not None)
-    if GROQ_API_KEY and not _in_cooldown("groq") and not _recently_rate_limited("groq"):
-        _set_ai_status("groq", _call_groq_api(_STARTUP_PROBE) is not None)
-    if MISTRAL_API_KEY and not _in_cooldown("mistral") and not _recently_rate_limited("mistral"):
-        _set_ai_status("mistral", _call_mistral_api(_STARTUP_PROBE) is not None)
+    for provider in ("gemini", "groq", "openrouter"):
+        if not _provider_key(provider):
+            continue
+        model = _provider_models(provider)[0]
+        target = _target_key(provider, model)
+        if _in_cooldown(target) or _recently_rate_limited(provider):
+            continue
+        _last_http_status.pop(target, None)
+        _PROVIDER_CALLERS[provider](
+            _STARTUP_PROBE_TEXT, model=model, system_prompt=_STARTUP_PROBE_PROMPT, max_tokens=64
+        )
+        _set_ai_status(provider, _last_http_status.get(target) == 200)
 
 
 def _set_ai_status(provider: str, available: bool, detail: str = "") -> None:
@@ -1512,7 +1615,7 @@ def screen(item: dict, use_ai: bool = True) -> tuple[bool, str, dict]:
     if promoted:
         item["raw"] = (item.get("raw") or {}) | {"promoted": True}
 
-    if not use_ai or not (GROQ_API_KEY or GEMINI_API_KEY or MISTRAL_API_KEY or ANTHROPIC_API_KEY):
+    if not use_ai or not (GROQ_API_KEY or GEMINI_API_KEY or OPENROUTER_API_KEY or ANTHROPIC_API_KEY):
         keep, reason = heuristic_relevance(text)
         if promoted and not keep:
             keep, reason = True, "קודם · חוק promote"
@@ -1520,7 +1623,7 @@ def screen(item: dict, use_ai: bool = True) -> tuple[bool, str, dict]:
         item["raw"] = (item.get("raw") or {}) | {"filter": "heuristic"}
         return keep, reason, item
 
-    verdict = _call_ai(text)
+    verdict = _classify_cached(text)
     if verdict is None:
         # ה-API נפל — לא זורקים דיווחים בגלל תקלה זמנית, אבל תמיד
         # דרך ההיוריסטיקה — promote לא מדלג עליה יותר (ראה למעלה).
