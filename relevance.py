@@ -75,9 +75,11 @@ GROQ_URL = "https://api.groq.com/openai/v1/chat/completions"
 # OpenRouter — ספק אחרון ואופציונלי (מודלים ":free", בלי כרטיס אשראי).
 # פעיל רק אם יש OPENROUTER_API_KEY. מכסה חינמית צנועה, לכן רק רשת ביטחון.
 OPENROUTER_API_KEY = os.getenv("OPENROUTER_API_KEY", "").strip()
-OPENROUTER_MODELS = _csv_env(
-    "OPENROUTER_MODELS", "openai/gpt-oss-120b:free,meta-llama/llama-3.3-70b-instruct:free"
-)
+# "openrouter/free" הוא הראוטר הרשמי: בוחר בעצמו מודל חינמי זמין שתומך
+# בפלט מובנה. שמות ספציפיים (X:free) מתחלפים ונעלמים — gpt-oss-120b:free
+# כבר חזר 404 "unavailable for free". הקורא משתנה לפי חוסר-יציבות המודלים,
+# ולכן זו רשת ביטחון אחרונה, לא ספק ראשי.
+OPENROUTER_MODELS = _csv_env("OPENROUTER_MODELS", "openrouter/free")
 OPENROUTER_URL = "https://openrouter.ai/api/v1/chat/completions"
 
 # Mistral הוסר: ה-API החזיר 402 (billing_no_api_budget_configured).
@@ -602,39 +604,58 @@ def _handle_http_error(provider: str, model: str, exc: httpx.HTTPStatusError) ->
     log.warning("קריאת AI נכשלה · %s · %s · %s", target, code, exc.response.text[:160])
 
 
+# מודלי Gemini שונים מקבלים פרמטרי "חשיבה" שונים: thinkingBudget (דור 2.5/3.6)
+# או thinkingLevel (חלק מדור 3.x), ויש שדוחים כל הגדרה (400 INVALID_ARGUMENT).
+# מנסים לפי הסדר, וזוכרים לכל מודל איזה וריאנט עבד. בקשה שנדחתה ב-400
+# לא עולה טוקנים.
+_GEMINI_THINKING_VARIANTS: list[dict | None] = [
+    {"thinkingBudget": 0},
+    {"thinkingLevel": "minimal"},
+    None,
+]
+_gemini_thinking_idx: dict[str, int] = {}
+
+
 def _call_gemini_api(text: str, model: str | None = None, timeout: float = 20.0,
                      system_prompt: str | None = None, max_tokens: int = CLASSIFY_MAX_TOKENS) -> dict | None:
     """קריאה אחת למודל Gemini. מחזיר None בכל כשל — הקורא נופל הלאה."""
     model = model or GEMINI_MODELS[0]
     target = _target_key("gemini", model)
-    try:
-        response = httpx.post(
-            _gemini_url(model),
-            timeout=timeout,
-            # המפתח בכותרת ולא ב-query string: אחרת הוא מופיע בכתובת
-            # שבהודעת השגיאה של httpx ונכתב ללוגים של Railway.
-            headers={"content-type": "application/json", "x-goog-api-key": GEMINI_API_KEY},
-            json={
-                "contents": [{"parts": [{"text": text}]}],
-                "systemInstruction": {"parts": [{"text": system_prompt or SYSTEM_PROMPT}]},
-                "generationConfig": {
-                    "maxOutputTokens": max_tokens,
-                    "responseMimeType": "application/json",
-                    # בלי זה מודלי gemini-3.x "חושבים" בתוך אותה תקרת
-                    # טוקנים לפני שהם כותבים תשובה — על משימת סיווג
-                    # קצרה זה בולע את כל התקציב ומשאיר JSON קטוע.
-                    "thinkingConfig": {"thinkingBudget": 0},
+    body = None
+    for idx in range(_gemini_thinking_idx.get(model, 0), len(_GEMINI_THINKING_VARIANTS)):
+        generation = {"maxOutputTokens": max_tokens, "responseMimeType": "application/json"}
+        if _GEMINI_THINKING_VARIANTS[idx]:
+            # בלי הגבלת חשיבה, מודלי gemini-3.x "חושבים" בתוך אותה תקרת
+            # טוקנים לפני שהם כותבים תשובה — על משימת סיווג קצרה זה בולע
+            # את כל התקציב ומשאיר JSON קטוע.
+            generation["thinkingConfig"] = _GEMINI_THINKING_VARIANTS[idx]
+        try:
+            response = httpx.post(
+                _gemini_url(model),
+                timeout=timeout,
+                # המפתח בכותרת ולא ב-query string: אחרת הוא מופיע בכתובת
+                # שבהודעת השגיאה של httpx ונכתב ללוגים של Railway.
+                headers={"content-type": "application/json", "x-goog-api-key": GEMINI_API_KEY},
+                json={
+                    "contents": [{"parts": [{"text": text}]}],
+                    "systemInstruction": {"parts": [{"text": system_prompt or SYSTEM_PROMPT}]},
+                    "generationConfig": generation,
                 },
-            },
-        )
-        response.raise_for_status()
-        _last_http_status[target] = response.status_code
-        body = response.json()["candidates"][0]["content"]["parts"][0]["text"].strip()
-    except httpx.HTTPStatusError as exc:
-        _handle_http_error("gemini", model, exc)
-        return None
-    except Exception as exc:
-        log.warning("קריאת AI נכשלה · %s · %s", target, exc)
+            )
+            response.raise_for_status()
+            _last_http_status[target] = response.status_code
+            body = response.json()["candidates"][0]["content"]["parts"][0]["text"].strip()
+            _gemini_thinking_idx[model] = idx
+            break
+        except httpx.HTTPStatusError as exc:
+            if exc.response.status_code == 400 and idx + 1 < len(_GEMINI_THINKING_VARIANTS):
+                continue  # אולי הווריאנט של החשיבה לא נתמך במודל הזה
+            _handle_http_error("gemini", model, exc)
+            return None
+        except Exception as exc:
+            log.warning("קריאת AI נכשלה · %s · %s", target, exc)
+            return None
+    if body is None:
         return None
     _note_provider_ok(target)
     return _parse_json_reply(body)
@@ -927,15 +948,21 @@ def selftest_ai_providers() -> None:
     for provider in ("gemini", "groq", "openrouter"):
         if not _provider_key(provider):
             continue
-        model = _provider_models(provider)[0]
-        target = _target_key(provider, model)
-        if _in_cooldown(target) or _recently_rate_limited(provider):
+        if _recently_rate_limited(provider):
             continue
-        _last_http_status.pop(target, None)
-        _PROVIDER_CALLERS[provider](
-            _STARTUP_PROBE_TEXT, model=model, system_prompt=_STARTUP_PROBE_PROMPT, max_tokens=64
-        )
-        _set_ai_status(provider, _last_http_status.get(target) == 200)
+        ok = False
+        for model in _provider_models(provider):
+            target = _target_key(provider, model)
+            if _in_cooldown(target):
+                continue
+            _last_http_status.pop(target, None)
+            _PROVIDER_CALLERS[provider](
+                _STARTUP_PROBE_TEXT, model=model, system_prompt=_STARTUP_PROBE_PROMPT, max_tokens=64
+            )
+            if _last_http_status.get(target) == 200:
+                ok = True
+                break  # מודל אחד תקין מספיק כדי שהספק יחשב מחובר
+        _set_ai_status(provider, ok)
 
 
 def _set_ai_status(provider: str, available: bool, detail: str = "") -> None:
