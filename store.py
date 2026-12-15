@@ -412,6 +412,12 @@ def _is_near_duplicate_line(note: str, base: str) -> bool:
     return False
 
 
+def _strip_summary(text: str) -> str:
+    """מסיר "סיכום AI: ..." (תמיד בסוף התוכן) ומחזיר את רצף העדכונים בלבד."""
+    idx = text.find("סיכום AI:")
+    return text[:idx].rstrip() if idx >= 0 else text
+
+
 def attach_source(report: dict, item: dict, *, append_note: bool = False) -> None:
     """דיווח חוזר על אירוע קיים — מוסיפים אסמכתא, לא כרטיס חדש.
 
@@ -516,7 +522,10 @@ def attach_source(report: dict, item: dict, *, append_note: bool = False) -> Non
     # אתרים שמנסחים את אותו משפט שונה היו מציפים את הכרטיס בחזרות.
     # שורה נפרדת (לא " · עדכון:") כדי שזה ייקרא כרצף עדכונים, לא סלט.
     note = (item.get("content") or "").strip()
-    base = (report.get("content") or "").strip()
+    # עדכון חדש מתיישן את התקציר הקיים: מסירים אותו כדי שהעדכון יתווסף
+    # לרצף, ותקציר חדש ייכתב אחרי חצי שעה בלי עדכונים (summarize_quiet_reports).
+    # בלי זה העדכון היה נדבק אחרי "סיכום AI:" והופך לחלק מהתקציר בתצוגה.
+    base = _strip_summary((report.get("content") or "").strip())
     already_present = bool(note) and note in base
     near_duplicate = not append_note and note and base and _is_near_duplicate_line(note, base)
     if note and not already_present and not near_duplicate:
@@ -552,8 +561,8 @@ def attach_source(report: dict, item: dict, *, append_note: bool = False) -> Non
         # פרגמנטי סגירה לא קשורים ("האירוע הסתיים" ממלכיה, "סיום
         # אירוע" מאריאל) נדבקו לאותו דיווח, וכל אחד ייצר סיכום AI
         # נפרד — שני בלוקי "סיכום AI:" מלאים באותו כרטיס.
-        full_story = patch.get("content", base)
-        if "סיכום AI:" in base:
+        full_story = patch.get("content") or (report.get("content") or "").strip()
+        if "סיכום AI:" in full_story:
             summary = None
         else:
             try:
@@ -702,9 +711,9 @@ def auto_resolve_stale_reports() -> int:
     except Exception as exc:
         log.warning("סגירה אוטומטית של אירועים ישנים נכשלה: %s", exc)
     try:
-        closed_without = backfill_closing_summaries()
-        if closed_without:
-            log.info("נוספו תקצירי AI ל-%d אירועים שנסגרו קודם", closed_without)
+        added = summarize_quiet_reports()
+        if added:
+            log.info("נוספו תקצירי AI ל-%d אירועים (%d דקות בלי עדכון)", added, SUMMARY_QUIET_MINUTES)
     except Exception as exc:
         log.warning("השלמת תקצירים נכשלה: %s", exc)
     return closed
@@ -723,34 +732,45 @@ def add_closing_summary(content: str) -> str | None:
     return f"{content}\n\n\nסיכום AI: {summary}" if summary else None
 
 
-SUMMARY_BACKFILL_HOURS = 24
-SUMMARY_BACKFILL_BATCH = 6
+SUMMARY_QUIET_MINUTES = int(os.getenv("SUMMARY_QUIET_MINUTES", "30"))
+SUMMARY_LOOKBACK_HOURS = 24
+SUMMARY_BATCH = 6
 SUMMARY_MAX_ATTEMPTS = 2
-_summary_attempts: dict[str, int] = {}  # לכל אירוע עד 2 ניסיונות בתהליך — בלי לבזבז מכסה בלולאה
+_summary_attempts: dict[str, int] = {}  # לכל גרסת אירוע עד 2 ניסיונות בתהליך — בלי לבזבז מכסה בלולאה
 
 
-def backfill_closing_summaries() -> int:
-    """אירועים שנסגרו ב-24 השעות האחרונות בלי תקציר (ה-AI היה בקירור
-    ברגע הסגירה) — מנסים שוב. מוגבל לכמה אירועים לסבב, וה-AI בקירור
-    מחזיר None מיד בלי לצרוך טוקנים, כך שניסיון חוזר זול."""
-    since = (datetime.now(timezone.utc) - timedelta(hours=SUMMARY_BACKFILL_HOURS)).isoformat()
+def summarize_quiet_reports() -> int:
+    """תקציר AI לכל אירוע שלא התעדכן SUMMARY_QUIET_MINUTES (30) דקות.
+
+    בעבר תקציר נכתב רק בסגירה (3 שעות בלי עדכון, או הודעת סגירה), ולכן עלה
+    באיחור של שעות. עכשיו: חצי שעה אחרי העדכון האחרון, בלי קשר לסגירה.
+    עדכון חדש מוחק את התקציר הישן (ראה attach_source), והמחזור חוזר.
+
+    כל סבב מטפל בעד SUMMARY_BATCH אירועים; ה-AI בקירור מחזיר None מיד בלי
+    לצרוך טוקנים, ולכן ניסיון חוזר בסבב הבא זול. מחזיר כמה תקצירים נוספו.
+    """
+    now = datetime.now(timezone.utc)
+    quiet_before = (now - timedelta(minutes=SUMMARY_QUIET_MINUTES)).isoformat()
+    since = (now - timedelta(hours=SUMMARY_LOOKBACK_HOURS)).isoformat()
     rows = (
-        db().table("reports").select("id,content")
-        .eq("status", "dismissed").gt("published_at", since)
+        db().table("reports").select("id,content,published_at")
+        .lt("published_at", quiet_before).gt("published_at", since)
         .not_.ilike("content", "%סיכום AI:%")
-        .order("published_at", desc=True).limit(SUMMARY_BACKFILL_BATCH)
+        .order("published_at", desc=True).limit(SUMMARY_BATCH)
         .execute().data or []
     )
     done = 0
     for row in rows:
-        rid = str(row["id"])
-        if _summary_attempts.get(rid, 0) >= SUMMARY_MAX_ATTEMPTS:
+        key = f"{row['id']}|{row.get('published_at')}"
+        if _summary_attempts.get(key, 0) >= SUMMARY_MAX_ATTEMPTS:
             continue
-        _summary_attempts[rid] = _summary_attempts.get(rid, 0) + 1
+        _summary_attempts[key] = _summary_attempts.get(key, 0) + 1
         summarized = add_closing_summary(row.get("content") or "")
         if not summarized:
             continue
-        db().table("reports").update({"content": summarized}).eq("id", row["id"]).execute()
+        # עדכון מותנה: אם בינתיים הגיע עדכון חדש (published_at השתנה) — לא דורסים
+        db().table("reports").update({"content": summarized}).eq("id", row["id"]).eq(
+            "published_at", row["published_at"]).execute()
         done += 1
     return done
 
