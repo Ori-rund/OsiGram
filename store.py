@@ -867,7 +867,23 @@ def insert_report(item: dict) -> str | None:
         "published_at": item.get("published_at"),
         "excerpt": (item.get("content") or "")[:280],
     }, on_conflict="report_id,source_id,external_id").execute()
+    _push_async(report_id, payload)
     return report_id
+
+
+def _push_async(report_id: str, payload: dict) -> None:
+    """התראת Web Push על אירוע חדש, בשרשור נפרד: שליחה לכמה מכשירים (עד
+    כמה שניות של רשת) לא תעכב את קליטת ההודעה הבאה, וכשל לא יפיל כלום."""
+    import threading
+
+    def run() -> None:
+        try:
+            from push import notify_new_report
+            notify_new_report({**payload, "id": report_id})
+        except Exception as exc:
+            log.warning("שליחת התראת push נכשלה: %s", exc)
+
+    threading.Thread(target=run, daemon=True, name="push").start()
 
 
 def save(item: dict) -> str:
