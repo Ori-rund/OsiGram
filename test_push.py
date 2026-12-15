@@ -96,6 +96,21 @@ with mock.patch("store.db", return_value=db), mock.patch("push._send", fake_send
     check("אירוע שנסגר לא שולח", push.notify_new_report({"id": "r3", "severity": "high", "status": "dismissed"}), 0)
 check("לא נקרא כלום", calls, [])
 
+
+print("── תוכן ההתראה ──")
+r1 = {"id": "r1", "title": "ירי בנעה", "location_name": "נעה", "source_name": "אליה אביב", "severity": "high",
+      "raw": {"media": [{"type": "video", "url": "https://cdn/x.mp4"}, {"type": "image", "url": "https://cdn/p.jpg"}]}}
+p1 = push.build_payload(r1)
+check("הכותרת היא כותרת הדיווח", p1["title"], "ירי בנעה")
+check("שורה שנייה: מיקום ומקור", p1["body"], "נעה · אליה אביב")
+check("תמונה — מהפריט מסוג image", p1.get("image"), "https://cdn/p.jpg")
+p2 = push.build_payload({"id": "r2", "title": "x", "raw": {"media": [{"type": "video", "url": "https://cdn/x.mp4"}]}})
+check("סרטון לא מוצג בהתראה", "image" not in p2, True)
+p3 = push.build_payload({"id": "r3", "title": "x", "raw": {"media": [{"type": "video_link", "href": "https://t.me/a/1", "url": "https://cdn/thumb.jpg"}]}})
+check("גם כרטיס סרטון בטלגרם לא מוצג", "image" not in p3, True)
+p4 = push.build_payload({"id": "r4", "title": "x", "raw": None})
+check("בלי מיקום/מקור — טקסט ברירת מחדל", p4["body"], "אירוע חדש")
+
 print("── בלי מפתח — כבוי ──")
 with mock.patch.dict(os.environ, {"VAPID_PRIVATE_KEY": ""}):
     check("אין VAPID → 0", push.notify_new_report({"id": "r4", "severity": "high", "status": "verified"}), 0)
