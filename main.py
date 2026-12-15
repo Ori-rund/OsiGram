@@ -99,6 +99,24 @@ async def stale_resolve_loop() -> None:
         await asyncio.sleep(STALE_RESOLVE_CHECK_SEC)
 
 
+MEDIA_CLEANUP_EVERY_SEC = 3600  # פעם בשעה; הסבב הראשון דקה אחרי העלייה
+
+
+async def media_cleanup_loop() -> None:
+    """מוחק מה-Storage מדיה ישנה מ-48 שעות. שגיאה בסבב אחד לא מפילה את הוורקר."""
+    from store import MEDIA_RETENTION_HOURS, cleanup_old_media
+
+    await asyncio.sleep(60)
+    while True:
+        try:
+            n = await asyncio.to_thread(cleanup_old_media)
+            if n:
+                log.info("נמחקו %d קבצי מדיה ישנים מ-%d שעות מה-Storage", n, MEDIA_RETENTION_HOURS)
+        except Exception as exc:
+            log.warning("ניקוי מדיה ישנה נכשל · %s", exc)
+        await asyncio.sleep(MEDIA_CLEANUP_EVERY_SEC)
+
+
 STARTUP_GRACE_SEC = 25  # ראו הערה לפני הלולאה למטה
 
 
@@ -169,6 +187,7 @@ async def main() -> None:
     if not settings.dry_run:
         tasks.append(asyncio.create_task(filter_rules_loop()))
         tasks.append(asyncio.create_task(stale_resolve_loop()))
+        tasks.append(asyncio.create_task(media_cleanup_loop()))
     if settings.telegram_ready:
         tasks.append(asyncio.create_task(telegram_loop()))
     else:
