@@ -80,7 +80,7 @@ async def oref_loop() -> None:
         await asyncio.sleep(OREF_POLL_SEC)
 
 
-STALE_RESOLVE_CHECK_SEC = 900  # 15 דק' — מספיק ביחס לחלון 3 השעות עצמו
+STALE_RESOLVE_CHECK_SEC = 300  # גם סגירה אוטומטית וגם תקציר "30 דקות בלי עדכון" — כל 5 דקות (שאילתה זולה)
 
 
 async def stale_resolve_loop() -> None:
