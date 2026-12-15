@@ -16,6 +16,7 @@
 from __future__ import annotations
 
 import asyncio
+import os
 import logging
 from datetime import timezone
 
@@ -41,7 +42,11 @@ RESUBSCRIBE_SEC = 300       # רענון רשימת הערוצים — ערוץ 
 POLL_SEC = 180              # סריקה יזומה של הערוצים, ראה הערה ב-periodic_poll
 POLL_LIMIT = 8              # הודעות אחרונות לערוץ בכל סריקה
 AI_CALL_SPACING_SEC = 1.5   # השהיה בין קריאות סינון רצופות בסריקה יזומה
-MEDIA_MAX_BYTES = 8 * 1024 * 1024  # 8MB — תמונת טלגרם טיפוסית 1-3MB; חוסם וידאו כבד שמאט קליטה
+# עד 25MB — זו גם תקרת הקובץ של ה-bucket "report-media" ב-Supabase (26214400
+# בייט). לפני זה היה 8MB, וסרטוני חדשות רבים (10-25MB) נחסמו ("מדיה חסומה").
+# סרטון גדול מזה לא מועלה: נשמר "כרטיס סרטון" עם קישור לפוסט בטלגרם.
+# MEDIA_MAX_MB מאפשר לשנות; אל תעלה מעל תקרת ה-bucket.
+MEDIA_MAX_BYTES = int(os.getenv("MEDIA_MAX_MB", "25")) * 1024 * 1024
 
 
 def _handle(source: dict) -> str | None:
@@ -82,30 +87,55 @@ def _build_item(source: dict, message) -> dict | None:
     }
 
 
+async def _video_link_card(message, item: dict) -> dict:
+    """סרטון שאי אפשר להעלות (גדול מדי / נכשל): כרטיס עם קישור לפוסט בטלגרם.
+
+    נשמרת רק תמונה ממוזערת קטנה (עשרות KB) כדי שהכרטיס יראה כמו סרטון,
+    והצפייה עצמה נפתחת בטלגרם. אין עלות אחסון לסרטון, ואין הורדה כבדה.
+    """
+    href = item.get("source_url")
+    if not href:
+        return item
+    entry = {"type": "video_link", "href": href}
+    try:
+        thumb = await message.client.download_media(message, file=bytes, thumb=-1)
+        if thumb:
+            thumb_url = upload_media(thumb, f"{item['source_id']}/{item['external_id']}_thumb.jpg", "image/jpeg")
+            if thumb_url:
+                entry["url"] = thumb_url
+    except Exception as exc:
+        log.debug("תמונה ממוזערת לסרטון נכשלה · %s · %s", item.get("external_id"), exc)
+    item["raw"] = (item.get("raw") or {}) | {"media": [entry]}
+    return item
+
+
 async def _attach_media(message, item: dict) -> dict:
     """מוריד תמונה/סרטון מהודעה שכבר עברה את הסינון, מעלה ל-Storage.
 
     רץ רק אחרי screen() — לא שווה לבזבז רוחב פס ואחסון על מדיה
     מהודעות שנחסמות ממילא. כשל בהורדה/העלאה לא מפיל את הקליטה:
-    דיווח טקסטואלי בלי מדיה עדיף על שום דיווח.
+    דיווח טקסטואלי בלי מדיה עדיף על שום דיווח. סרטון שלא הועלה
+    (גדול מדי או נכשל) הופך לכרטיס קישור לטלגרם.
     """
     file = getattr(message, "file", None)
     if not file or not file.mime_type:
         return item
     if not (file.mime_type.startswith("image/") or file.mime_type.startswith("video/")):
         return item
+    is_video = file.mime_type.startswith("video/")
     if file.size and file.size > MEDIA_MAX_BYTES:
         # ברמת INFO (לא debug) — אחרת אין שום עקבה בלוג להסביר
         # למה דיווח הגיע בלי מדיה, בדיוק המקרה שהיה קשה לאבחן בפועל.
-        log.info("מדיה חסומה · גדולה מ-%dMB · %s", MEDIA_MAX_BYTES // (1024 * 1024),
-                  item.get("external_id"))
-        return item
+        log.info("מדיה גדולה מ-%dMB (%.1fMB) · %s%s", MEDIA_MAX_BYTES // (1024 * 1024),
+                 file.size / (1024 * 1024), item.get("external_id"),
+                 " · כרטיס קישור לטלגרם" if is_video else "")
+        return await _video_link_card(message, item) if is_video else item
     try:
         client = message.client
         data = await client.download_media(message, file=bytes)
     except Exception as exc:
         log.warning("הורדת מדיה נכשלה · %s · %s", item.get("external_id"), exc)
-        return item
+        return await _video_link_card(message, item) if is_video else item
     if not data:
         return item
     ext = (file.ext or "").lstrip(".") or ("jpg" if file.mime_type.startswith("image/") else "mp4")
@@ -117,6 +147,8 @@ async def _attach_media(message, item: dict) -> dict:
         # נוספים מצרפים תמונה/סרטון משלהם לאותו אירוע ממוזג.
         kind = "image" if file.mime_type.startswith("image/") else "video"
         item["raw"] = (item.get("raw") or {}) | {"media": [{"type": kind, "url": url}]}
+    elif is_video:
+        return await _video_link_card(message, item)
     return item
 
 
