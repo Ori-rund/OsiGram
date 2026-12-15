@@ -60,6 +60,30 @@ def _send(sub: dict, payload: dict, vapid, subject: str) -> str:
         return "error"
 
 
+def _first_image(report: dict) -> str | None:
+    """תמונה ראשונה של הדיווח. סרטון (וגם כרטיס "סרטון בטלגרם") לא מוצג בהתראה."""
+    for m in ((report.get("raw") or {}).get("media") or []):
+        if m.get("type") == "image" and str(m.get("url") or "").startswith("https://"):
+            return m["url"]
+    return None
+
+
+def build_payload(report: dict) -> dict:
+    """כותרת ההתראה היא כותרת הדיווח עצמה; בשורה השנייה מיקום ומקור."""
+    where = " · ".join(x for x in (report.get("location_name"), report.get("source_name")) if x)
+    payload = {
+        "title": (report.get("title") or "אירוע חדש")[:120],
+        "body": where or "אירוע חדש",
+        "tag": "osinet-" + str(report["id"]),
+        "url": "/?report=" + str(report["id"]),
+        "severity": report.get("severity") or "low",
+    }
+    image = _first_image(report)
+    if image:
+        payload["image"] = image
+    return payload
+
+
 def notify_new_report(report: dict) -> int:
     """שולח התראה על דיווח חדש. מחזיר כמה מכשירים קיבלו."""
     if not push_ready() or report.get("status") == "dismissed":
@@ -76,13 +100,7 @@ def notify_new_report(report: dict) -> int:
         client.table("access_requests").select("user_id").eq("status", "approved").execute().data or [])}
     sev = _SEV.get(report.get("severity") or "low", 0)
 
-    payload = {
-        "title": "אירוע חדש · " + (report.get("source_name") or "לא צוין"),
-        "body": (report.get("title") or "")[:140],
-        "tag": "osinet-" + str(report["id"]),
-        "url": "/?report=" + str(report["id"]),
-        "severity": report.get("severity") or "low",
-    }
+    payload = build_payload(report)
     vapid = _vapid()
     subject = os.getenv("VAPID_SUBJECT", "mailto:admin@osinet-pro.vercel.app").strip()
     sent, gone = 0, []
@@ -98,5 +116,5 @@ def notify_new_report(report: dict) -> int:
         client.table("push_subscriptions").delete().in_("id", gone).execute()
         log.info("הוסרו %d מנויי push שפג תוקפם", len(gone))
     if sent:
-        log.info("נשלחה התראת push ל-%d מכשירים · %s", sent, payload["body"][:50])
+        log.info("נשלחה התראת push ל-%d מכשירים · %s", sent, payload["title"][:50])
     return sent
