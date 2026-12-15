@@ -8,6 +8,7 @@
 from __future__ import annotations
 
 import logging
+import os
 import re
 from datetime import datetime, timedelta, timezone
 from zoneinfo import ZoneInfo
@@ -46,6 +47,63 @@ def upload_media(data: bytes, path: str, content_type: str) -> str | None:
     except Exception as exc:
         log.warning("העלאת מדיה נכשלה · %s · %s", path, exc)
         return None
+
+
+# מדיה נשמרת 48 שעות ואז נמחקת מה-Storage. הפיד מציג דיווחים מ-24 השעות
+# האחרונות בלבד (get_reports_for_user), כך שמה שנמחק כבר לא מוצג בשום מקום;
+# 48 במקום 24 הם מרווח ביטחון. בלי זה ה-bucket גדל בלי גבול (370MB ב-290
+# קבצים אחרי כמה חודשים, ועכשיו תקרת הסרטון 25MB).
+MEDIA_RETENTION_HOURS = int(os.getenv("MEDIA_RETENTION_HOURS", "48"))
+_MEDIA_PAGE = 100
+_MEDIA_MAX_DELETES_PER_RUN = 1000
+
+
+def _list_media(bucket, prefix: str) -> list[dict]:
+    """כל הרשומות תחת תיקייה ב-bucket, בדפים (ה-API מחזיר עד 100 בקריאה)."""
+    out: list[dict] = []
+    offset = 0
+    while True:
+        page = bucket.list(prefix, {"limit": _MEDIA_PAGE, "offset": offset}) or []
+        out.extend(page)
+        if len(page) < _MEDIA_PAGE:
+            return out
+        offset += _MEDIA_PAGE
+
+
+def cleanup_old_media(retention_hours: int | None = None) -> int:
+    """מוחק מה-bucket "report-media" קבצים ישנים מ-retention_hours (ברירת מחדל 48).
+
+    המחיקה דרך Storage API ולא SQL על storage.objects: מחיקת שורות ב-SQL
+    משאירה את הקבצים עצמם באחסון (ורק את המטא-דאטה נמחק), כך שהמקום לא
+    היה משתחרר. מחזיר כמה קבצים נמחקו. לא נוגע בשום דבר מחוץ ל-bucket.
+    """
+    hours = retention_hours if retention_hours is not None else MEDIA_RETENTION_HOURS
+    cutoff = datetime.now(timezone.utc) - timedelta(hours=hours)
+    bucket = db().storage.from_(MEDIA_BUCKET)
+
+    stale: list[str] = []
+
+    def consider(prefix: str, entry: dict) -> None:
+        created = _parse_time(entry.get("created_at") or entry.get("updated_at"))
+        if created is not None and created <= cutoff and len(stale) < _MEDIA_MAX_DELETES_PER_RUN:
+            stale.append(f"{prefix}/{entry['name']}" if prefix else entry["name"])
+
+    folders: list[str] = []
+    for entry in _list_media(bucket, ""):
+        if entry.get("id") is None:      # תיקייה (מזהה מקור)
+            folders.append(entry["name"])
+        else:
+            consider("", entry)
+    for folder in folders:
+        if len(stale) >= _MEDIA_MAX_DELETES_PER_RUN:
+            break
+        for entry in _list_media(bucket, folder):
+            if entry.get("id") is not None:
+                consider(folder, entry)
+
+    for i in range(0, len(stale), _MEDIA_PAGE):
+        bucket.remove(stale[i:i + _MEDIA_PAGE])
+    return len(stale)
 
 
 # ─────────────────────────────────────────────────────────────
@@ -514,11 +572,14 @@ def attach_source(report: dict, item: dict, *, append_note: bool = False) -> Non
     new_media = (item.get("raw") or {}).get("media") or []
     if new_media:
         existing_media = list((report.get("raw") or {}).get("media") or [])
-        existing_urls = {m.get("url") for m in existing_media}
+        # כרטיס "סרטון בטלגרם" יכול להיות בלי תמונה ממוזערת (url) — המפתח
+        # הוא אז הקישור עצמו, אחרת כל הכרטיסים בלי url נבלעים כפריט אחד.
+        existing_keys = {m.get("url") or m.get("href") for m in existing_media}
         for m in new_media:
-            if m.get("url") and m["url"] not in existing_urls:
+            key = m.get("url") or m.get("href")
+            if key and key not in existing_keys:
                 existing_media.append(m)
-                existing_urls.add(m["url"])
+                existing_keys.add(key)
         patch["raw"] = {**(report.get("raw") or {}), "media": existing_media[:8]}
 
     db().table("reports").update(patch).eq("id", report["id"]).execute()
@@ -543,11 +604,12 @@ def attach_media_only(report_id: str, media: list[dict]) -> None:
     if not rows:
         return
     existing_media = list((rows[0].get("raw") or {}).get("media") or [])
-    existing_urls = {m.get("url") for m in existing_media}
+    existing_keys = {m.get("url") or m.get("href") for m in existing_media}
     for m in media:
-        if m.get("url") and m["url"] not in existing_urls:
+        key = m.get("url") or m.get("href")
+        if key and key not in existing_keys:
             existing_media.append(m)
-            existing_urls.add(m["url"])
+            existing_keys.add(key)
     db().table("reports").update(
         {"raw": {**(rows[0].get("raw") or {}), "media": existing_media[:8]}}
     ).eq("id", report_id).execute()
