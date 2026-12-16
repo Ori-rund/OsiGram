@@ -11,7 +11,11 @@ import os
 os.environ.setdefault("SUPABASE_URL", "https://example.invalid")
 os.environ.setdefault("SUPABASE_SERVICE_KEY", "test-key")
 
-from store import _insert_update_line, _is_near_duplicate_line
+from datetime import datetime, timedelta, timezone
+from unittest import mock
+
+import store
+from store import _insert_update_line, _is_near_duplicate_line, find_duplicate
 
 # דלף בפועל באירוע נוה צוף (69 מקורות, 14,939 תווים): אותה הודעת
 # דוברות מד"א חזרה פעמיים במילה במילה (עם ניסוח פורמט שונה במעט —
@@ -68,6 +72,59 @@ def check_chronological_order() -> int:
     return failures
 
 
+def check_backfill_merge_window() -> int:
+    """find_duplicate צריך להשוות מול occurred_at (קפוא על הזמן האמיתי),
+    לא published_at (ש"קופץ" ל"עכשיו" בכל אישוש — ראה attach_source).
+
+    דלף בפועל: אחרי פער בקליטה, באקפיל קלט בבת אחת שישה ערוצים שדיווחו
+    על אותה דריסה בצומת יצהר (הודעות אמיתיות מ-18:28-18:58, כולן נקלטו
+    יחד סביב 23:27-23:29). מועמד שכבר אושש פעם אחת (published_at נדחף
+    ל"עכשיו" של הבאקפיל, שעות אחרי הזמן האמיתי) יצא מחוץ לחלון של 90
+    דקות מול new_time (הזמן האמיתי של ההודעה החדשה) — והמערכת פתחה
+    שישה כרטיסים נפרדים לאותו אירוע ממש במקום למזג."""
+    failures = 0
+    print("\n── חלון איחוד מול occurred_at ולא published_at (באקפיל) " + "─" * 5)
+
+    class Q:
+        def __init__(self, rows):
+            self.rows = rows
+
+        def __getattr__(self, name):
+            def call(*a, **k):
+                return self
+            return call
+
+        def execute(self):
+            return mock.Mock(data=self.rows)
+
+    class DB:
+        def __init__(self, rows):
+            self.rows = rows
+
+        def table(self, _):
+            return Q(self.rows)
+
+    t0 = datetime(2026, 12, 16, 16, 33, 38, tzinfo=timezone.utc)  # 18:33:38 ישראל — הזמן האמיתי
+    bumped_now = t0 + timedelta(hours=5)  # published_at אחרי אישוש בזמן הבאקפיל, שעות אחר כך
+    candidate = {
+        "id": "existing-1", "title": "דריסה בצומת יצהר", "source_count": 1, "severity": "high",
+        "content": 'ראשוני: דיווח על דריסה בצומת יצהר בשומרון. לפי הדיווח צעיר פצוע באורח קשה בנקודה.',
+        "published_at": bumped_now.isoformat(), "occurred_at": t0.isoformat(),
+        "location_name": "יצהר", "raw": {},
+    }
+    db = DB([candidate])
+    new_content = 'בהמשך לצומת יצהר ככל הנראה משאית או רכב שפגעו בחייל, פצוע קשה בהכרה, פרטים נוספים בהמשך'
+    new_published = (t0 + timedelta(minutes=10)).isoformat()  # הודעה חדשה, קרובה בזמן האמיתי
+
+    with mock.patch.object(store, "db", return_value=db):
+        found = find_duplicate("irrelevant", new_content, window_hours=6,
+                                location="יצהר", published_at=new_published)
+    ok = bool(found) and found.get("id") == "existing-1"
+    failures += not ok
+    print(f"  {'✓' if ok else '✗'} התמזג עם המועמד האמיתי במקום לפתוח כרטיס נפרד")
+    return failures
+
+
 def main() -> int:
     failures = 0
     print("── near_duplicate שורה-מול-שורה (לא מול כל ה-base) " + "─" * 10)
@@ -78,6 +135,7 @@ def main() -> int:
         print(f"  {'✓' if ok else '✗'} {'כפול' if got else 'חדש '}  {label}")
 
     failures += check_chronological_order()
+    failures += check_backfill_merge_window()
 
     print("\n" + ("✅ הכל עבר" if not failures else f"❌ {failures} כשלים"))
     return 1 if failures else 0

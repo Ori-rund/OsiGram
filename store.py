@@ -343,7 +343,16 @@ def find_duplicate(dedup_key: str, content: str, window_hours: int,
         # מיקומים שונים ומפורשים — עדיין חוסמת.
         no_location_conflict = not location or not candidate_location or location == candidate_location
         if not eligible and no_location_conflict and new_time:
-            candidate_time = _parse_time(candidate.get("published_at"))
+            # occurred_at, לא published_at: published_at "קופץ" ל"עכשיו"
+            # בכל אישוש (attach_source, ראה שם), בעוד occurred_at קפוא
+            # על הזמן האמיתי שהאירוע קרה. בהרצת באקפיל אחרי פער קליטה
+            # (כל הודעות הערב מגיעות בבת אחת, הרבה אחרי שנשלחו), מועמד
+            # שכבר אושש פעם אחת מציג published_at סמוך ל"עכשיו" של
+            # הבאקפיל — שעות אחרי הזמן האמיתי שההודעה החדשה (new_time,
+            # עדיין הזמן המקורי שלה) מתארת. השוואה מול published_at
+            # הייתה מפספסת חלון של 90 דקות בפער של שעות, ובפועל פתחה
+            # כרטיס נפרד לכל אחד מ-6 ערוצים שדיווחו על אותה דריסה ביצהר.
+            candidate_time = _parse_time(candidate.get("occurred_at")) or _parse_time(candidate.get("published_at"))
             if candidate_time and abs((new_time - candidate_time).total_seconds()) <= TIGHT_WINDOW_MINUTES * 60:
                 overlap = significant_overlap(content, candidate_content, location or candidate_location or "")
                 # מקרה אמיתי שדלף: כתבת ניתוח ארוכה על איראן ("תמונות
@@ -366,7 +375,8 @@ def find_duplicate(dedup_key: str, content: str, window_hours: int,
     if best is None and new_time:
         near = []
         for candidate in result.data or []:
-            candidate_time = _parse_time(candidate.get("published_at"))
+            # occurred_at, לא published_at — ראה ההערה למעלה באותו היגיון.
+            candidate_time = _parse_time(candidate.get("occurred_at")) or _parse_time(candidate.get("published_at"))
             if candidate_time and abs((new_time - candidate_time).total_seconds()) <= AI_MERGE_WINDOW_MINUTES * 60:
                 near.append(candidate)
         if near:
