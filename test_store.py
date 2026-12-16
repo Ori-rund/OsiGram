@@ -125,6 +125,62 @@ def check_backfill_merge_window() -> int:
     return failures
 
 
+def check_backfill_since_anchor() -> int:
+    """find_duplicate צריך לעגן את תחילת חלון החיפוש (since) בזמן ההודעה
+    החדשה (published_at), לא ב-datetime.now() — אחרת באקפיל שמעבד הודעה
+    ישנה שעות אחרי שנשלחה חותך החוצה בשאילתת ה-SQL מועמד אמיתי וקרוב
+    בזמן האמיתי, עוד לפני שדמיון הטקסט (שהיה עובר בקלות) בכלל נבדק.
+
+    דלף בפועל: שני דיווחים על אותו ירי שוגג בסוריה, 55 שניות זה מזה
+    (דמיון טקסט 0.88, הרבה מעל הסף), עובדו יחד בבאקפיל כ-7 שעות אחרי
+    שנשלחו. since שחושב מ-datetime.now() פחות DEDUP_WINDOW_HOURS (6)
+    יצא אחרי published_at של הראשון — והוא נחתך מחוץ לשאילתה."""
+    failures = 0
+    print("\n── עוגן חלון החיפוש (since) בזמן ההודעה, לא ב-now() (באקפיל) " + "─" * 5)
+
+    class Q:
+        def __init__(self, rows):
+            self.rows = rows
+
+        def gte(self, field, value):
+            self.rows = [r for r in self.rows if str(r.get(field, "")) >= value]
+            return self
+
+        def __getattr__(self, name):
+            def call(*a, **k):
+                return self
+            return call
+
+        def execute(self):
+            return mock.Mock(data=self.rows)
+
+    class DB:
+        def __init__(self, rows):
+            self.rows = rows
+
+        def table(self, _):
+            return Q(self.rows)
+
+    real_message_time = datetime.now(timezone.utc) - timedelta(days=5)
+    candidate = {
+        "id": "syria-1", "title": "חשד לאירוע חריג בסוריה", "source_count": 1, "severity": "low",
+        "content": 'חשד לאירוע חריג בסוריה: לפני כשעה, דווח כי כוחותינו ביצעו ירי שוגג לעבר מוצב או״ם, ממנו ישנם מספר הרוגים ופצועים רבים. חלק מהנפגעים פונו לבתי חולים בישראל.',
+        "published_at": real_message_time.isoformat(), "occurred_at": real_message_time.isoformat(),
+        "location_name": "סוריה", "raw": {},
+    }
+    db = DB([candidate])
+    new_content = candidate["content"] + " הלל ביטון רוזן"
+    new_published = (real_message_time + timedelta(seconds=55)).isoformat()
+
+    with mock.patch.object(store, "db", return_value=db):
+        found = find_duplicate("irrelevant", new_content, window_hours=6,
+                                location="סוריה", published_at=new_published)
+    ok = bool(found) and found.get("id") == "syria-1"
+    failures += not ok
+    print(f"  {'✓' if ok else '✗'} התמזג עם המועמד האמיתי במקום לפתוח כרטיס נפרד")
+    return failures
+
+
 def main() -> int:
     failures = 0
     print("── near_duplicate שורה-מול-שורה (לא מול כל ה-base) " + "─" * 10)
@@ -136,6 +192,7 @@ def main() -> int:
 
     failures += check_chronological_order()
     failures += check_backfill_merge_window()
+    failures += check_backfill_since_anchor()
 
     print("\n" + ("✅ הכל עבר" if not failures else f"❌ {failures} כשלים"))
     return 1 if failures else 0

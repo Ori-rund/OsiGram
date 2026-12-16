@@ -315,7 +315,18 @@ def find_duplicate(dedup_key: str, content: str, window_hours: int,
     אחרי כל שינוי באלגוריתם המפתח, שורות ישנות הפכו לבלתי נגישות
     לחדשות). הוא עדיין נשמר על השורה כגיבוי לתצוגה בלבד.
     """
-    since = (datetime.now(timezone.utc) - timedelta(hours=window_hours)).isoformat()
+    new_time = _parse_time(published_at)
+    # עוגן לחלון החיפוש: זמן ההודעה החדשה, לא datetime.now(). בבאקפיל
+    # אחרי פער קליטה (הודעה שנשלחה לפני שעות מעובדת רק עכשיו), "עכשיו"
+    # האמיתי רחוק בשעות מהזמן שהאירוע קרה — since שמחושב ממנו היה
+    # חותך בדיוק את המועמד האמיתי (גם דיווח ראשון שעדיין לא אושש
+    # אף פעם, published_at==occurred_at) מחוץ לשאילתת ה-SQL עוד לפני
+    # שדמיון הטקסט בכלל נבדק. דלף בפועל: שני דיווחים על אותו ירי שוגג
+    # בסוריה, 55 שניות זה מזה, לא התאחדו כי עובדו יחד בבאקפיל כ-7
+    # שעות אחרי שנשלחו — since מול "עכשיו" של הבאקפיל (6 שעות אחורה)
+    # היה אחרי published_at של שניהם.
+    anchor = new_time or datetime.now(timezone.utc)
+    since = (anchor - timedelta(hours=window_hours)).isoformat()
     # לא מסננים לפי location_name ב-SQL, גם כשיש מיקום: אותו אירוע
     # ממש קיבל בפועל "יטא" בדיווח אחד ו"חברון" בדיווח אחר על אותה
     # פשיטה (extract_location בוחר את ההתאמה הראשונה בטקסט הגולמי,
@@ -327,8 +338,6 @@ def find_duplicate(dedup_key: str, content: str, window_hours: int,
         db().table("reports").select("id,title,content,source_count,severity,published_at,occurred_at,location_name,raw")
         .gte("published_at", since).order("published_at", desc=True).limit(MAX_CANDIDATES).execute()
     )
-
-    new_time = _parse_time(published_at)
 
     best, best_score = None, 0.0
     for candidate in result.data or []:
