@@ -11,14 +11,11 @@ Railway: project 5e17153e-0aef-4338-ad26-a692da6ad959, service 7d860b22-6bfd-41e
 
 ## מצב נוכחי (16.12.2026)
 תוקנו השבוע (ראה היסטוריית git): שגיאת Push גולמית למשתמש (הודעה ידידותית בלבד), סדר כרונולוגי של עדכונים בתוך דיווח (`store._insert_update_line`), כפתור עריכה (`#reportEditBtn`) הועבר למודל הסטטי ליד כפתור הסגירה, מדיניות הפרטיות עודכנה (סעיף "סיכום בינה מלאכותית" + "כתב ויתור כללי"), ונוסף פיצ'ר אילוסטרציית AI (ראה למטה) — **כבוי כברירת מחדל**, לא רץ בפרודקשן עדיין.
-נבדק ותקין: קליטת reports חדשים (reports.created_at טרי), `__pycache__` לא בריפו ולא ב-git (כבר מכוסה ב-.gitignore).
-טרם נבדק מהסשן הזה (אין גישת רשת לאתר החי מהסביבה שבה Claude רץ): ש-/sw.js מוגש בפרודקשן עם JS MIME בלי 404 — צריך אימות ידני על ידי אורי באתר החי.
+נבדק ותקין: קליטת reports חדשים (reports.created_at טרי), `__pycache__` לא בריפו ולא ב-git (כבר מכוסה ב-.gitignore), `/sw.js` בפרודקשן — נרשם ומופעל (אומת ידנית על ידי אורי ב-DevTools, "activated"; "is stopped" הוא מצב תקין/רדום, לא שגיאה).
 הערות: Groq מחזיר 429 הרבה; אין מקורות RSS פעילים בטבלת sources (אתרי חדשות כבויים); CEREBRAS/SAMBANOVA keys לא בשימוש.
 
 ## משימות פתוחות
-1. אימות ידני: `/sw.js` נטען נקי בפרודקשן (Network tab, לא 404, MIME נכון) ושרישום ה-SW מצליח.
-2. איור AI לאירוע — הקוד קיים (`relevance.generate_event_illustration` + `store.generate_illustrations_for_quiet_reports`, נבדק במלואו ב-`test_illustration.py` עם מוק, בלי לצרוך מכסה) אבל **כבוי** (`ENABLE_AI_ILLUSTRATIONS=false`). לפני הפעלה ב-Railway: לבדוק את המכסה היומית של תמונות ב-Gemini (נפרדת מהמכסה הטקסטואלית של הסיווג/סיכום), ולוודא ששם המודל `GEMINI_IMAGE_MODEL` (ברירת מחדל `gemini-3-flash-image`) עדיין נכון/זמין. רק אז להוסיף `ENABLE_AI_ILLUSTRATIONS=true` כמשתנה סביבה ב-Railway.
-3. קובץ לוגו שאורי שלח בצ'אט ("תנסה את הקובץ הזה") — טרם נבדק/טופל.
+1. איור AI לאירוע — הקוד קיים (`relevance.generate_event_illustration` + `store.generate_illustrations_for_quiet_reports`, נבדק במלואו ב-`test_illustration.py` עם מוק, בלי לצרוך מכסה) אבל **כבוי** (`ENABLE_AI_ILLUSTRATIONS=false`). לפני הפעלה ב-Railway: לבדוק את המכסה היומית של תמונות ב-Gemini (נפרדת מהמכסה הטקסטואלית של הסיווג/סיכום), ולוודא ששם המודל `GEMINI_IMAGE_MODEL` (ברירת מחדל `gemini-3-flash-image`) עדיין נכון/זמין. רק אז להוסיף `ENABLE_AI_ILLUSTRATIONS=true` כמשתנה סביבה ב-Railway.
 
 ## פרטים טכניים
 AI: מאגרי מודלים Groq/Gemini/OpenRouter עם cooldown ל-429, פרומפט קומפקטי, cache. סיכום AI נוצר 30 דקות אחרי העדכון האחרון (`summarize_quiet_reports`). אילוסטרציית AI (כבוי כברירת מחדל, ראה משימות פתוחות) נוצרת 60 דקות אחרי העדכון האחרון לאירוע בלי מדיה (`generate_illustrations_for_quiet_reports`), מסומנת `raw.media[].ai_generated=true`, ונמחקת אוטומטית ברגע שמגיעה מדיה אמיתית (`_drop_ai_illustrations`). מדיה עד 25MB, וידאו גדול → כרטיס `video_link`, ניקוי מדיה אחרי 48 שעות. RPC `get_reports_for_user` ממיין לפי published_at. מנהלים: `admins.role`, RPCs is_owner/promote_admin/remove_admin. Web Push: push.py + sw.js + טבלת push_subscriptions; באנדרואיד להשתמש ב-registration.showNotification.
