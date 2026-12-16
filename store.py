@@ -31,6 +31,32 @@ def db() -> Client:
 
 
 MEDIA_BUCKET = "report-media"
+AI_ILLUSTRATION_PREFIX = "ai-illustrations"
+
+
+def _ai_illustration_path(report_id: str) -> str:
+    return f"{AI_ILLUSTRATION_PREFIX}/{report_id}.png"
+
+
+def _delete_media_path(path: str) -> None:
+    try:
+        db().storage.from_(MEDIA_BUCKET).remove([path])
+    except Exception as exc:
+        log.warning("מחיקת מדיית AI נכשלה · %s · %s", path, exc)
+
+
+def _drop_ai_illustrations(media: list[dict]) -> list[dict]:
+    """מסיר אילוסטרציות AI מהרשימה (ומוחק את הקובץ מה-Storage) — נקרא ברגע
+    שמגיעה מדיה אמיתית, כדי שהאילוסטרציה לא תישאר לצד/במקום התמונה האמיתית."""
+    kept = []
+    for m in media:
+        if m.get("ai_generated"):
+            path = m.get("storage_path")
+            if path:
+                _delete_media_path(path)
+        else:
+            kept.append(m)
+    return kept
 
 
 def upload_media(data: bytes, path: str, content_type: str) -> str | None:
@@ -391,6 +417,37 @@ def _il_time(value: str | None) -> str | None:
 
 
 _UPDATE_LINE_PREFIX = re.compile(r"^עדכון \([^)]*\):\s*")
+_UPDATE_LINE_TIME = re.compile(r"^עדכון \((?:[^()]*,\s*)?(\d{2}:\d{2}:\d{2})\):")
+
+
+def _insert_update_line(base: str, new_line: str, new_time: str | None) -> str:
+    """מוסיף שורת עדכון חדשה למקום הכרונולוגי הנכון, לא תמיד בסוף.
+
+    דלף בפועל: מקורות לא תמיד נקלטים בסדר שבו הם התפרסמו (ראה
+    attach_source docstring למעלה — אותה תופעה, רק בתוכן המוצג
+    ולא רק ב"מקור" של הכרטיס). עדכון שפורסם ב-17:35 שנקלט *אחרי*
+    עדכון שפורסם ב-17:44 הופיע מתחת אליו — "17:44 לפני 17:35"
+    ברצף שאמור לקרוא כציר זמן. משווים רק לפי שעה מקומית (HH:MM:SS),
+    לא תאריך מלא: הרצף תמיד אירוע בודד תוך שעות ספורות, לא ימים.
+
+    השורה הראשונה (הסיפור הבסיסי, בלי קידומת "עדכון") תמיד נשארת
+    ראשונה. שורה בלי שעה ניתנת לזיהוי (prefix חריג) לא זזה — רק
+    השורות עם שעה משתתפות בהשוואה, כדי לא לנחש מיקום לשורות שאין
+    לנו מידע אמין עליהן.
+    """
+    if not base:
+        return new_line
+    lines = base.split("\n")
+    if new_time is None:
+        return f"{base}\n{new_line}"
+    insert_at = len(lines)
+    for i in range(1, len(lines)):
+        m = _UPDATE_LINE_TIME.match(lines[i])
+        if m and m.group(1) > new_time:
+            insert_at = i
+            break
+    lines.insert(insert_at, new_line)
+    return "\n".join(lines)
 
 
 def _is_near_duplicate_line(note: str, base: str) -> bool:
@@ -537,7 +594,7 @@ def attach_source(report: dict, item: dict, *, append_note: bool = False) -> Non
             prefix = f"עדכון ({source_label}):"
         else:
             prefix = "עדכון:"
-        patch["content"] = f"{base}\n{prefix} {note}" if base else note
+        patch["content"] = _insert_update_line(base, f"{prefix} {note}", time_label) if base else note
 
     # "התברר שווא"/"חזרה לשגרה"/"לא נמצא ממצא" — האירוע נסגר. נבדק
     # על תוכן המקור החדש תמיד, לא רק בזרימת ה-append_note, כי דיווח
@@ -580,7 +637,7 @@ def attach_source(report: dict, item: dict, *, append_note: bool = False) -> Non
     # מקורות בלי שהעמוד יתנפח.
     new_media = (item.get("raw") or {}).get("media") or []
     if new_media:
-        existing_media = list((report.get("raw") or {}).get("media") or [])
+        existing_media = _drop_ai_illustrations(list((report.get("raw") or {}).get("media") or []))
         # כרטיס "סרטון בטלגרם" יכול להיות בלי תמונה ממוזערת (url) — המפתח
         # הוא אז הקישור עצמו, אחרת כל הכרטיסים בלי url נבלעים כפריט אחד.
         existing_keys = {m.get("url") or m.get("href") for m in existing_media}
@@ -612,7 +669,7 @@ def attach_media_only(report_id: str, media: list[dict]) -> None:
     rows = result.data or []
     if not rows:
         return
-    existing_media = list((rows[0].get("raw") or {}).get("media") or [])
+    existing_media = _drop_ai_illustrations(list((rows[0].get("raw") or {}).get("media") or []))
     existing_keys = {m.get("url") or m.get("href") for m in existing_media}
     for m in media:
         key = m.get("url") or m.get("href")
@@ -716,6 +773,12 @@ def auto_resolve_stale_reports() -> int:
             log.info("נוספו תקצירי AI ל-%d אירועים (%d דקות בלי עדכון)", added, SUMMARY_QUIET_MINUTES)
     except Exception as exc:
         log.warning("השלמת תקצירים נכשלה: %s", exc)
+    try:
+        illustrated = generate_illustrations_for_quiet_reports()
+        if illustrated:
+            log.info("נוספו %d אילוסטרציות AI לאירועים בלי מדיה", illustrated)
+    except Exception as exc:
+        log.warning("יצירת אילוסטרציות AI נכשלה: %s", exc)
     return closed
 
 
@@ -771,6 +834,69 @@ def summarize_quiet_reports() -> int:
         # עדכון מותנה: אם בינתיים הגיע עדכון חדש (published_at השתנה) — לא דורסים
         db().table("reports").update({"content": summarized}).eq("id", row["id"]).eq(
             "published_at", row["published_at"]).execute()
+        done += 1
+    return done
+
+
+ILLUSTRATION_QUIET_MINUTES = int(os.getenv("ILLUSTRATION_QUIET_MINUTES", "60"))
+ILLUSTRATION_LOOKBACK_HOURS = 24
+ILLUSTRATION_BATCH = 3
+ILLUSTRATION_MAX_ATTEMPTS = 2
+_illustration_attempts: dict[str, int] = {}  # כמו _summary_attempts — עד 2 ניסיונות לגרסת אירוע
+
+
+def generate_illustrations_for_quiet_reports() -> int:
+    """אילוסטרציית AI לאירועים בלי מדיה בכלל, ששקטים ILLUSTRATION_QUIET_MINUTES (60) דקות.
+
+    כבוי כברירת מחדל — תלוי ב-relevance.ENABLE_AI_ILLUSTRATIONS (פיצ'ר
+    במחקר: ראה CLAUDE.md, "לא לצרוך מכסת LLM" לפני שאורי יאשר להפעיל
+    בפועל מול Railway). גם כשמופעל: עד ILLUSTRATION_BATCH אירועים לסבב,
+    עד ILLUSTRATION_MAX_ATTEMPTS ניסיונות לאירוע — בדיוק כמו
+    summarize_quiet_reports, כדי שכשל חוזר (קירור, תוכן חסום) לא ינסה
+    שוב בכל סבב וסבב בחינם.
+
+    מדיה אמיתית שמגיעה אחר כך (attach_source/attach_media_only) מוחקת את
+    האילוסטרציה הזו אוטומטית — ראה _drop_ai_illustrations — ולכן כאן
+    מספיק לבדוק "אין בכלל media" כדי לדעת שגם אילוסטרציה קודמת לא קיימת.
+    """
+    import relevance
+    if not relevance.ENABLE_AI_ILLUSTRATIONS:
+        return 0
+    now = datetime.now(timezone.utc)
+    quiet_before = (now - timedelta(minutes=ILLUSTRATION_QUIET_MINUTES)).isoformat()
+    since = (now - timedelta(hours=ILLUSTRATION_LOOKBACK_HOURS)).isoformat()
+    rows = (
+        db().table("reports").select("id,title,content,raw,published_at")
+        .lt("published_at", quiet_before).gt("published_at", since)
+        .neq("status", "dismissed")
+        .order("published_at", desc=True).limit(50)
+        .execute().data or []
+    )
+    done = 0
+    for row in rows:
+        if done >= ILLUSTRATION_BATCH:
+            break
+        if (row.get("raw") or {}).get("media"):
+            continue  # כבר יש מדיה — אמיתית או אילוסטרציה קודמת
+        key = f"{row['id']}|{row.get('published_at')}"
+        if _illustration_attempts.get(key, 0) >= ILLUSTRATION_MAX_ATTEMPTS:
+            continue
+        _illustration_attempts[key] = _illustration_attempts.get(key, 0) + 1
+        data = relevance.generate_event_illustration(row.get("title") or "", row.get("content") or "")
+        if not data:
+            continue
+        path = _ai_illustration_path(row["id"])
+        url = upload_media(data, path, "image/png")
+        if not url:
+            continue
+        # בדיקה טרייה: אם בינתיים הגיעה מדיה אמיתית — לא דורסים אותה באילוסטרציה
+        fresh = db().table("reports").select("raw").eq("id", row["id"]).limit(1).execute().data or []
+        if fresh and (fresh[0].get("raw") or {}).get("media"):
+            _delete_media_path(path)
+            continue
+        media_entry = {"type": "image", "url": url, "ai_generated": True, "storage_path": path}
+        patch_raw = {**(row.get("raw") or {}), "media": [media_entry]}
+        db().table("reports").update({"raw": patch_raw}).eq("id", row["id"]).execute()
         done += 1
     return done
 

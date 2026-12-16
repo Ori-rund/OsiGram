@@ -705,8 +705,9 @@ body.light .clock-card .live-clock{color:#1f63d6;text-shadow:none}
 body.light .clock-card .live-date{color:#6a55c9}
 @media(min-width:651px){#headerDate{display:none}}
 @media(max-width:650px){.top-account,.top-account-row,.clock-card{display:contents}.clock-card .live-date{display:none}.clock-card .live-clock{font-size:15px;font-weight:700;letter-spacing:.5px;text-shadow:none;border:1px solid var(--line);background:var(--panel);padding:9px 12px}}
-/* ── כפתור עריכה בדיווח ── */
-.rep-top .rep-edit-btn{margin-inline-start:auto}
+.rep-ai-note{font-size:11px;color:var(--muted);text-align:center;padding:4px 0 0}
+/* ── כפתור עריכה בדיווח (סטטי, ליד כפתור הסגירה) ── */
+#reportEditBtn.doc-close{margin-left:8px;padding:8px 13px;border-radius:8px;font-size:12px;background:var(--panel2)}
 .rep-edit-btn{cursor:pointer}
 /* ── הגדרות מנהל ── */
 .adm-sub-row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:0 18px}
@@ -846,6 +847,7 @@ body.light .notify-msg.err{color:#8f6200}
 </div>
 <div class="doc-modal" id="reportModal"><div class="doc-box report-box">
 <button class="doc-close" id="reportClose">✕ סגירה</button>
+<button type="button" class="doc-close rep-edit-btn" id="reportEditBtn" style="display:none" data-edit-report=""><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9a2.8 2.8 0 0 0-4-4L4 16v4Z"/><path d="M13.5 6.5l4 4"/></svg>עריכה</button>
 <div id="reportBody"></div>
 </div></div>
 <div class="doc-modal" id="docModal"><div class="doc-box"><button class="doc-close" id="docClose">✕ סגירה</button><div id="docBody"></div></div></div>
@@ -1887,9 +1889,10 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&docModal.classList.
 const SITE_OWNER='OSINET-PRO';
 const CONTACT_EMAIL='orirond@gmail.com';
 const LAST_UPDATED='ספטמבר 2026';
+const PRIVACY_LAST_UPDATED='דצמבר 2026';
 
 const PRIVACY_DOC=`
-<h2>מדיניות פרטיות</h2><div class="updated">עודכן: ${LAST_UPDATED}</div>
+<h2>מדיניות פרטיות</h2><div class="updated">עודכן: ${PRIVACY_LAST_UPDATED}</div>
 <p>${SITE_OWNER} ("האתר") מכבד את פרטיות המשתמשים. מסמך זה מפרט אילו נתונים נאספים, לשם מה, וכיצד ניתן לממש זכויות לפי חוק הגנת הפרטיות, התשמ"א-1981 ותיקון 13 לו.</p>
 <h3>אילו נתונים נאספים</h3>
 <ul>
@@ -1901,10 +1904,14 @@ const PRIVACY_DOC=`
 <p>האתר אינו אוסף פרטי תשלום, אינו משתמש בעוגיות פרסום או מעקב, ואינו מעביר מידע אישי לצדדים שלישיים לצורכי שיווק.</p>
 <h3>התוכן המוצג</h3>
 <p>הדיווחים באתר נאספים אוטומטית ממקורות פומביים וגלויים — ערוצי טלגרם ציבוריים ופידי RSS של אתרי חדשות. האתר מציג כותרת, תקציר וקישור למקור המקורי, ואינו משכפל תוכן מלא. זכויות היוצרים בתוכן נותרות של המקור המפרסם.</p>
+<h3>סיכום בינה מלאכותית</h3>
+<p><b>הסיכום המופיע לעיתים בתוך דיווח ("סיכום AI") נוצר אוטומטית על ידי מודל בינה מלאכותית, ואינו ציטוט או תרגום של דיווח רשמי כלשהו ואינו מטעם כל גורם רשמי.</b> הסיכום מבוסס על צירוף הידיעות שנאספו מהמקורות הפומביים ועשוי להכיל אי-דיוקים, השמטות או פרשנות שגויה של מודל השפה. יש להתייחס אליו ככלי עזר להתמצאות מהירה בלבד, ולא כמקור מידע עצמאי או מאומת. בכל מקרה יש לבדוק את המקורות המקוריים המקושרים ולפעול אך ורק לפי הנחיות פיקוד העורף וגורמי הביטחון המוסמכים.</p>
 <h3>אחסון ואבטחה</h3>
 <p>הנתונים מאוחסנים בשירות Supabase. הגישה מוגבלת באמצעות מדיניות הרשאות ברמת השורה, וכל גישה מחייבת הזדהות. הגישה לתוכן ניתנת רק למשתמשים שאושרו ידנית על ידי מנהל המערכת.</p>
 <h3>זכויותיך</h3>
 <p>לפי החוק, עומדת לך הזכות לעיין במידע שנשמר אודותיך, לבקש את תיקונו ולבקש את מחיקתו. לפנייה: <a href="mailto:${CONTACT_EMAIL}">${CONTACT_EMAIL}</a>. נשיב לפנייה בתוך 30 ימים.</p>
+<h3>כתב ויתור כללי</h3>
+<p>המידע באתר, לרבות תקצירים וסיכומים שנוצרו אוטומטית, מוצג כמות שהוא ("AS IS") ולמטרות מידע בלבד, ואינו מהווה ייעוץ משפטי, ביטחוני או מקצועי מכל סוג. ${SITE_OWNER} אינו מתחייב לדיוק, לשלמות או לעדכניות המידע, ואינו אחראי לנזק ישיר או עקיף שייגרם כתוצאה מהסתמכות עליו. השימוש באתר הוא באחריות המשתמש בלבד.</p>
 <h3>שינויים במדיניות</h3>
 <p>המדיניות עשויה להתעדכן. תאריך העדכון האחרון מופיע בראש המסמך.</p>`;
 
@@ -2141,11 +2148,10 @@ document.querySelector('#setNotifyNew').onchange=async e=>{
       else notifyMsg('ההתראות הופעלו וצריכות להופיע גם כשהאתר סגור. טיפ: התקנה כאפליקציה (תפריט הדפדפן ← "התקנת אפליקציה" / "הוספה למסך הבית") תסדר אותן יפה יותר.','ok');
     }catch(err){
       // לא מכבים את המתג: ההתראות בתוך הדפדפן (כשהאתר פתוח ברקע) כן עובדות.
-      // אבל אומרים בדיוק איזה שלב נכשל, כדי שאפשר יהיה לאבחן.
-      console.warn('push setup failed',err);
-      const step={unsupported:'הדפדפן לא תומך',sw:'רישום ה-service worker',subscribe:'הרשמה לשירות הפוש',save:'שמירת המנוי'}[err.pushStep]||'לא ידוע';
-      if(err.pushStep==='unsupported'&&isIOS&&!isStandalone())notifyMsg('באייפון צריך קודם להוסיף את האתר למסך הבית (שיתוף ← הוספה למסך הבית) ואז להפעיל שוב. עד אז ההתראות יעבדו רק כשהאתר פתוח ברקע.','err');
-      else notifyMsg('ההתראות יעבדו רק כשהאתר פתוח ברקע. לא הצלחתי להפעיל התראות כשהוא סגור (שלב: '+step+(err.message?' — '+String(err.message).slice(0,90):'')+').','err');
+      // ללוג בקונסול בלבד — למשתמש הודעה ידידותית בלי פרטים טכניים גולמיים.
+      console.warn('push setup failed',err,'step:',err.pushStep);
+      if(err.pushStep==='unsupported'&&isIOS&&!isStandalone())notifyMsg('באייפון צריך קודם להוסיף את האתר למסך הבית (שיתוף ← הוספה למסך הבית) ואז להפעיל שוב. עד אז ההתראות יעבדו רק כשאתה בתוך האתר.','err');
+      else notifyMsg('אם הדפדפן לא תומך — ההתראות יעבדו רק כשאתה בתוך האתר.','err');
     }
   }else{
     try{await disablePush()}catch(err){console.warn(err)}
@@ -2198,6 +2204,8 @@ function repGalleryNav(dir){
 async function openReport(id){
   if(!sb)return;
   const body=document.querySelector('#reportBody');
+  const editBtn=document.querySelector('#reportEditBtn');
+  editBtn.style.display='none';
   body.innerHTML='<div class="empty">טוען דיווח...</div>';
   reportModal.classList.add('open');
   document.querySelector('#reportClose').focus();
@@ -2221,18 +2229,19 @@ async function openReport(id){
   // גלריית מדיה: כל מקור שמצרף תמונה/סרטון (store.attach_source)
   // נכנס ל-raw.media כרשימה. פריט בודד — תמונה/סרטון פשוטים כמו
   // קודם. כמה פריטים — רצועה נגררת עם חיצים ונקודות.
-  const mediaItems=((r.raw&&r.raw.media)||[]).map(m=>({type:m.type,url:safeUrl(m.url),href:m.type==='video_link'?safeUrl(m.href):null})).filter(m=>m.type==='video_link'?m.href:m.url);
+  const mediaItems=((r.raw&&r.raw.media)||[]).map(m=>({type:m.type,url:safeUrl(m.url),href:m.type==='video_link'?safeUrl(m.href):null,ai:!!m.ai_generated})).filter(m=>m.type==='video_link'?m.href:m.url);
   repGalleryLen=mediaItems.length; repGalleryIndex=0;
+  const aiNote='<div class="rep-ai-note">אילוסטרציה שנוצרה על ידי בינה מלאכותית, לא תמונה אמיתית מהאירוע</div>';
   const videoLinkHtml=m=>'<a class="rep-vlink" href="'+escapeHtml(m.href)+'" target="_blank" rel="noopener noreferrer">'+(m.url?'<img src="'+escapeHtml(m.url)+'" alt="" loading="lazy" onerror="this.remove()">':'')+'<span class="vl-play" aria-hidden="true">▶</span><span class="vl-cap">צפייה בסרטון בטלגרם ↗</span></a>';
-  const mediaItemHtml=m=>m.type==='video_link'?videoLinkHtml(m):m.type==='video'
+  const mediaItemHtml=m=>(m.type==='video_link'?videoLinkHtml(m):m.type==='video'
     ?'<video src="'+escapeHtml(m.url)+'" controls preload="metadata" playsinline onerror="this.closest(\'.rg-item,.rep-media\')&&this.remove()"></video>'
-    :'<img src="'+escapeHtml(m.url)+'" alt="" loading="lazy" onerror="this.closest(\'.rg-item,.rep-media\')&&this.remove()">';
+    :'<img src="'+escapeHtml(m.url)+'" alt="" loading="lazy" onerror="this.closest(\'.rg-item,.rep-media\')&&this.remove()">')+(m.ai?aiNote:'');
   let media='';
   if(mediaItems.length===1){
     const m=mediaItems[0];
-    media=m.type==='video_link'?videoLinkHtml(m):m.type==='video'
+    media=(m.type==='video_link'?videoLinkHtml(m):m.type==='video'
       ?'<video class="rep-media" src="'+escapeHtml(m.url)+'" controls preload="metadata" playsinline onerror="this.remove()"></video>'
-      :'<img class="rep-media" src="'+escapeHtml(m.url)+'" alt="" loading="lazy" onerror="this.remove()">';
+      :'<img class="rep-media" src="'+escapeHtml(m.url)+'" alt="" loading="lazy" onerror="this.remove()">')+(m.ai?aiNote:'');
   }else if(mediaItems.length>1){
     media='<div class="rep-gallery" id="repGallery">'
       +'<div class="rg-track">'+mediaItems.map(m=>'<div class="rg-item">'+mediaItemHtml(m)+'</div>').join('')+'</div>'
@@ -2254,7 +2263,6 @@ async function openReport(id){
     '<div class="rep-time">'+timeAgo(ts)+' · '+(ts?new Date(ts).toLocaleString('he-IL',{dateStyle:'short',timeStyle:'short'}):'')+'</div>'
     +'<div class="rep-top"><span class="pp-sev '+cls+'">'+sevLabelFull(r.severity)+'</span>'
       +cat+promoted
-      +(isAdminUser?'<button type="button" class="rep-edit-btn" data-edit-report="'+escapeHtml(String(r.id))+'"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9a2.8 2.8 0 0 0-4-4L4 16v4Z"/><path d="M13.5 6.5l4 4"/></svg>עריכה</button>':'')
       +'</div>'
     +media
     +'<h2 class="rep-title">'+escapeHtml(r.title)+'</h2>'
@@ -2266,6 +2274,11 @@ async function openReport(id){
       +'<div class="rep-cell"><div class="k">סוג מקור</div><div class="v">'+(r.source_type==='telegram'?'טלגרם':'אתר חדשות')+'</div></div>'
     +'</div>'
     +'<div class="rep-sources"><h3>מקורות ←</h3>'+list+'</div>';
+
+  if(isAdminUser){
+    editBtn.dataset.editReport=String(r.id);
+    editBtn.style.display='';
+  }
 }
 
 // כפתור "פרטים נוספים" בפופאפ של המפה

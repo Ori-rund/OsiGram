@@ -19,6 +19,7 @@
 
 from __future__ import annotations
 
+import base64
 import json
 import logging
 import os
@@ -58,6 +59,12 @@ def _csv_env(name: str, default: str) -> list[str]:
 GEMINI_API_KEY = os.getenv("GEMINI_API_KEY", "").strip()
 GEMINI_MODEL = os.getenv("GEMINI_MODEL", "gemini-3.6-flash")
 GEMINI_MODELS = _csv_env("GEMINI_MODELS", f"gemini-3.5-flash-lite,{GEMINI_MODEL}")
+
+# איור AI לאירועים בלי מדיה (ראה generate_event_illustration) — מודל נפרד,
+# שימוש ב-GEMINI_API_KEY הקיים. כבוי כברירת מחדל: פיצ'ר במחקר, לא להריץ
+# מול מכסה אמיתית בלי שיוגדר ENABLE_AI_ILLUSTRATIONS=true במפורש ב-Railway.
+GEMINI_IMAGE_MODEL = os.getenv("GEMINI_IMAGE_MODEL", "gemini-3-flash-image")
+ENABLE_AI_ILLUSTRATIONS = os.getenv("ENABLE_AI_ILLUSTRATIONS", "false").strip().lower() in ("1", "true", "yes")
 
 
 def _gemini_url(model: str) -> str:
@@ -901,6 +908,56 @@ def summarize_event(full_story: str) -> str | None:
         log.warning("תקציר אירוע נפסל: נפגעים שלא במקור")
         return None
     return summary
+
+
+_ILLUSTRATION_PROMPT = (
+    "צייר אילוסטרציה חדשותית סמלית ומופשטת (לא תצלום, לא פוטוריאליסטי) "
+    "המתארת באופן כללי את סוג האירוע הבא, בלי טקסט, בלי לוגואים, בלי דגלים "
+    "מזוהים ובלי פרצופים של אנשים אמיתיים או דמיוניים, ובלי תוכן גרפי אלים:\n"
+)
+
+
+def generate_event_illustration(title: str, content: str) -> bytes | None:
+    """מייצר תמונת אילוסטרציה (PNG) לאירוע בלי מדיה, או None בכל מצב לא-ודאי.
+
+    כבוי כברירת מחדל (ENABLE_AI_ILLUSTRATIONS) — ראה הערה למעלה. גם כשמופעל:
+    קירור נפרד מהסיווג הטקסטואלי (target משלו), כך שכשל כאן לא "שורף" את
+    מכסת הסיווג של Gemini וההפך. לא עובר דרך _call_ai/_parse_json_reply —
+    הפלט כאן תמונה (inlineData, base64), לא JSON.
+    """
+    if not ENABLE_AI_ILLUSTRATIONS or not GEMINI_API_KEY:
+        return None
+    target = _target_key("gemini_image", GEMINI_IMAGE_MODEL)
+    if _in_cooldown(target):
+        return None
+    prompt = _ILLUSTRATION_PROMPT + f"{title}\n{(content or '')[:400]}"
+    try:
+        response = httpx.post(
+            _gemini_url(GEMINI_IMAGE_MODEL),
+            timeout=30.0,
+            headers={"content-type": "application/json", "x-goog-api-key": GEMINI_API_KEY},
+            json={
+                "contents": [{"parts": [{"text": prompt}]}],
+                "generationConfig": {"responseModalities": ["IMAGE"]},
+            },
+        )
+        response.raise_for_status()
+        parts = response.json()["candidates"][0]["content"]["parts"]
+    except httpx.HTTPStatusError as exc:
+        _handle_http_error("gemini_image", GEMINI_IMAGE_MODEL, exc)
+        return None
+    except Exception as exc:
+        log.warning("יצירת אילוסטרציה נכשלה · %s · %s", target, exc)
+        return None
+    for part in parts:
+        data = (part.get("inlineData") or {}).get("data")
+        if data:
+            _note_provider_ok(target)
+            try:
+                return base64.b64decode(data)
+            except Exception:
+                return None
+    return None
 
 
 def _recently_rate_limited(provider: str) -> bool:

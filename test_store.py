@@ -11,7 +11,7 @@ import os
 os.environ.setdefault("SUPABASE_URL", "https://example.invalid")
 os.environ.setdefault("SUPABASE_SERVICE_KEY", "test-key")
 
-from store import _is_near_duplicate_line
+from store import _insert_update_line, _is_near_duplicate_line
 
 # דלף בפועל באירוע נוה צוף (69 מקורות, 14,939 תווים): אותה הודעת
 # דוברות מד"א חזרה פעמיים במילה במילה (עם ניסוח פורמט שונה במעט —
@@ -41,6 +41,33 @@ CASES = [
 ]
 
 
+def check_chronological_order() -> int:
+    """attach_source מוסיף שורת עדכון למקום הכרונולוגי הנכון, לא
+    תמיד בסוף — דלף בפועל: מקורות לא תמיד נקלטים בסדר הפרסום שלהם,
+    ועדכון שפורסם ב-17:35 שנקלט אחרי עדכון שפורסם ב-17:44 הופיע
+    מתחתיו ברצף ("17:44 לפני 17:35" בתצוגה)."""
+    failures = 0
+    print("\n── סדר כרונולוגי של עדכונים " + "─" * 33)
+    base = ("הסיפור הבסיסי כאן.\n"
+            "עדכון (ערוץ א, 17:44:00): עדכון מאוחר.")
+    result = _insert_update_line(base, "עדכון (ערוץ ב, 17:35:00): עדכון מוקדם יותר שהגיע באיחור.", "17:35:00")
+    lines = result.split("\n")
+    ok = lines == [
+        "הסיפור הבסיסי כאן.",
+        "עדכון (ערוץ ב, 17:35:00): עדכון מוקדם יותר שהגיע באיחור.",
+        "עדכון (ערוץ א, 17:44:00): עדכון מאוחר.",
+    ]
+    failures += not ok
+    print(f"  {'✓' if ok else '✗'} עדכון מוקדם שמגיע באיחור נכנס לפני עדכון מאוחר שכבר ברצף")
+
+    # שורה בלי שעה ניתנת לזיהוי — לא מזיזים כלום, פשוט מוסיפים בסוף
+    result2 = _insert_update_line(base, "עדכון: בלי שעה בכלל.", None)
+    ok2 = result2 == base + "\nעדכון: בלי שעה בכלל."
+    failures += not ok2
+    print(f"  {'✓' if ok2 else '✗'} עדכון בלי שעה ניתנת לזיהוי מתווסף בסוף כברירת מחדל")
+    return failures
+
+
 def main() -> int:
     failures = 0
     print("── near_duplicate שורה-מול-שורה (לא מול כל ה-base) " + "─" * 10)
@@ -49,6 +76,8 @@ def main() -> int:
         ok = got == expected
         failures += not ok
         print(f"  {'✓' if ok else '✗'} {'כפול' if got else 'חדש '}  {label}")
+
+    failures += check_chronological_order()
 
     print("\n" + ("✅ הכל עבר" if not failures else f"❌ {failures} כשלים"))
     return 1 if failures else 0
