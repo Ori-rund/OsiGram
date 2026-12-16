@@ -11,8 +11,9 @@ import os
 os.environ.pop("ANTHROPIC_API_KEY", None)
 os.environ.pop("GEMINI_API_KEY", None)
 
-from relevance import (_has_fabricated_casualties, hard_block, heuristic_relevance,
-                       is_breaking, is_foreign_only, is_hebrew, screen, trim_summary)
+from relevance import (_has_fabricated_casualties, _is_hebrew_enough, hard_block,
+                       heuristic_relevance, is_breaking, is_foreign_only, is_hebrew,
+                       screen, trim_summary)
 
 # (טקסט, האם לשמור, הערה)
 CASES = [
@@ -252,6 +253,20 @@ def main() -> int:
 
     failures += check_fabrication_guard_end_to_end()
     failures += check_meta_request_guard_end_to_end()
+
+    print("\n── תקציר AI שיצא לא בעברית ─────────────────────────────")
+    # דלף בפועל: תקציר אירוע יצא באנגלית לגמרי על אתר עברי — summarize_event
+    # דוחה עכשיו תקציר כזה (ראה _is_hebrew_enough).
+    LANGUAGE_CASES = [
+        ("אזעקות הופעלו בשדרות ובעוטף עזה, פיקוד העורף הנחה להיכנס למרחב מוגן", True),
+        ("In the early morning three separate attacks were reported near Binyamin.", False),
+        ("תושב נפצע קל, mostly minor injuries reported at the scene", False),  # מעורב — רוב לא עברי
+    ]
+    for text, expected in LANGUAGE_CASES:
+        got = _is_hebrew_enough(text)
+        ok = got == expected
+        failures += not ok
+        print(f"  {'✓' if ok else '✗'} {'עברית' if got else 'נדחה  '}  {text[:50]}")
 
     print("\n" + ("✅ הכל עבר" if not failures else f"❌ {failures} כשלים"))
     return 1 if failures else 0

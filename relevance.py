@@ -883,8 +883,26 @@ SUMMARY_SYSTEM_PROMPT = """אתה עורך חדשות ביטחוני שמסכם 
 מההתחלה ועד הסוף: מה האירוע, איפה, ואיך הוא הסתיים. עובדות בלבד
 מתוך העדכונים עצמם — בלי לנחש פרטים שלא כתובים, בלי מליצות.
 
+תמיד כתוב בעברית תקנית וברורה בלבד — גם אם חלק מהעדכונים מצוטטים
+או כתובים בשפה אחרת, התקציר עצמו תמיד בעברית, בלי מילה אחת באנגלית.
+אל תעתיק משפטים שלמים מהעדכונים כלשונם — נסח מחדש בתמציתיות, מזג
+עדכונים חוזרים לרצף אחד קוהרנטי, ואל תחזור על אותה עובדה פעמיים.
+
 החזר JSON בלבד, בלי טקסט נוסף:
-{"summary": "התקציר"}"""
+{"summary": "התקציר בעברית"}"""
+
+_HEBREW_LETTER_RE = re.compile(r"[\u05D0-\u05EA]")
+
+
+def _is_hebrew_enough(text: str) -> bool:
+    """דוחה תקציר שיצא לא בעברית (דלף בפועל: מודל שענה באנגלית על אף
+    שהפרומפט בעברית) — תקציר באנגלית על אתר עברי גרוע יותר מאי-הצגת
+    תקציר בכלל, ו-summarize_quiet_reports ינסה שוב בסבב הבא ממילא."""
+    letters = [c for c in text if c.isalpha()]
+    if not letters:
+        return False
+    hebrew = sum(1 for c in letters if _HEBREW_LETTER_RE.match(c))
+    return hebrew / len(letters) >= 0.5
 
 
 def summarize_event(full_story: str) -> str | None:
@@ -904,6 +922,9 @@ def summarize_event(full_story: str) -> str | None:
     if not isinstance(summary, str) or not summary.strip():
         return None
     summary = summary.strip()
+    if not _is_hebrew_enough(summary):
+        log.warning("תקציר אירוע נפסל: לא נכתב בעברית")
+        return None
     if _has_fabricated_casualties(summary, text):
         log.warning("תקציר אירוע נפסל: נפגעים שלא במקור")
         return None
