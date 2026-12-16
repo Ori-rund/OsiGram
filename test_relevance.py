@@ -259,3 +259,11 @@ def main() -> int:
 
 if __name__ == "__main__":
     raise SystemExit(main())
+
+
+def test_syria_incident_not_blocked_as_commercial():
+    # רגרסיה: "מבצע"/"פרסום"/"במימון"/"בחסות" חסמו ידיעות ביטחוניות אמיתיות
+    import relevance as r
+    for t in ["גורם בכיר במערכת הביטחון: חשש שהתקרית בסוריה תוביל להסלמה, מבצע צה״ל בדרום סוריה",
+              "פרסום ראשון: כטב״ם שוגר מלבנון, במימון איראני ובחסות רוסיה"]:
+        assert r.hard_block(t) is None, t

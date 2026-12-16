@@ -119,11 +119,11 @@ def is_hebrew(text: str) -> bool:
 # ─────────────────────────────────────────────────────────────
 BLOCK_RULES: dict[str, list[str]] = {
     "ממומן": [
-        "בשיתוף", "תוכן שיווקי", "תוכן מקודם", "בחסות", "פרסומת",
-        "מקודם", "כתבה ממומנת", "בשיתוף פעולה עם", "sponsored",
+        "בשיתוף מאסטר", "תוכן שיווקי", "תוכן מקודם", "בחסות חברת", "פרסומת",
+        "כתבה ממומנת", "בשיתוף פעולה עם", "sponsored",
         "מבצע בלעדי", "קוד קופון", "הנחה בלעדית", "לרכישה באתר",
-        "מוגש מטעם", "שיתוף פעולה מסחרי", "במימון", "ממומן",
-        "המלצת המערכת", "כדאי לכם", "הדיל היומי", "בלעדי לגולשים",
+        "מוגש מטעם", "שיתוף פעולה מסחרי", "תוכן ממומן", "ממומן על ידי",
+        "המלצת המערכת", "הדיל היומי", "בלעדי לגולשים",
     ],
     "מזג אוויר": [
         "מזג האוויר", "תחזית", "גשם", "שלג", "שרב", "התחממות",
@@ -1699,8 +1699,13 @@ def screen(item: dict, use_ai: bool = True) -> tuple[bool, str, dict]:
     # מיקום שה-AI זיהה בטקסט — נשמר ב-raw בלבד. store.insert_report
     # הופך אותו למיקום (גזטיר ← גיאוקוד ← אזור ← איו"ש) רק אחרי בדיקת
     # הכפילויות, ראה locate.py למה לא כאן.
-    from locate import clean_ai_location
-    ai_location = clean_ai_location(verdict.get("location"))
+    # ייבוא מוגן: קובץ locate.py חסר/שבור לא יפיל ידיעה שאושרה.
+    try:
+        from locate import clean_ai_location
+        ai_location = clean_ai_location(verdict.get("location"))
+    except Exception as exc:
+        log.warning("locate לא זמין, ממשיך בלי מיקום AI: %s", exc)
+        ai_location = None
     item["raw"] = (item.get("raw") or {}) | {
         "filter": "ai",
         "category": verdict.get("category"),
