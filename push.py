@@ -102,7 +102,7 @@ def notify_new_report(report: dict) -> int:
 
     payload = build_payload(report)
     vapid = _vapid()
-    subject = os.getenv("VAPID_SUBJECT", "mailto:admin@osinet-pro.vercel.app").strip()
+    subject = os.getenv("VAPID_SUBJECT", "mailto:admin@osigram.vercel.app").strip()
     sent, gone = 0, []
     for sub in subs:
         if sub["user_id"] not in allowed or sev < _SEV.get(sub.get("min_sev") or "low", 0):

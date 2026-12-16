@@ -33,7 +33,7 @@ ALERTS_URL = "https://www.oref.org.il/WarningMessages/alert/alerts.json"
 # בלי Referer/X-Requested-With המקור חוסם את הבקשה — אלה בדיוק
 # הכותרות ששולח הדפדפן כשהעמוד הרשמי מושך את ההתרעות בעצמו.
 HEADERS = {
-    "User-Agent": "Mozilla/5.0 (compatible; osigram/1.0; +https://osinet-pro.vercel.app)",
+    "User-Agent": "Mozilla/5.0 (compatible; osigram/1.0; +https://osigram.vercel.app)",
     "Referer": "https://www.oref.org.il/",
     "X-Requested-With": "XMLHttpRequest",
 }
