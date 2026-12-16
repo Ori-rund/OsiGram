@@ -1,7 +1,7 @@
 # OSINET-PRO — הקשר למפתח (Claude Code)
 
 בעלים: Ori Rund (עברית, Asia/Jerusalem). לענות לו בעברית, קצר. אתר חדשות OSINT בעברית.
-ארכיטקטורה: 6 ערוצי טלגרם + 2 אתרי חדשות → worker ב-Railway (Python, Telethon) → Supabase (פרויקט peymjlrerncrtjclcpod) → Realtime → `index.html` (קובץ יחיד, Vercel, https://osinet-pro.vercel.app/).
+ארכיטקטורה: 15 ערוצי טלגרם (לא 6 — תוקן אחרי בדיקה בפועל) + אתרי חדשות (RSS כבוי כרגע) → worker ב-Railway (Python, Telethon) → Supabase (פרויקט peymjlrerncrtjclcpod) → Realtime → `index.html` (קובץ יחיד, Vercel, https://osinet-pro.vercel.app/).
 Railway: project 5e17153e-0aef-4338-ad26-a692da6ad959, service 7d860b22-6bfd-41e9-bab8-e4ee840bc533, env 688e3865-cf9e-4ce0-b9f9-eb918792ffea. Push ל-main = פריסה אוטומטית. שמות קבצים תמיד באותיות קטנות (Linux/Vercel רגישים לאותיות).
 אין להדפיס/לשמור סודות. VAPID_PRIVATE_KEY נחשף בצ'אט — מומלץ לסובב (ליצור זוג חדש, לעדכן Railway + מפתח ציבורי ב-index.html).
 
@@ -23,6 +23,7 @@ Railway: project 5e17153e-0aef-4338-ad26-a692da6ad959, service 7d860b22-6bfd-41e
 1. מכסת Gemini לאילוסטרציות אפסית בפועל (429 על כל קריאה) — לעקוב אם זה משתפר (reset יומי/חודשי?) או שצריך לשקול מקור/חשבון אחר אם אורי ירצה בכך.
 2. איכות תקציר AI עדיין נתפסת כ"לפעמים גרועה" (אורי) מעבר לבאג השפה שתוקן — לעקוב אחרי תקצירים חדשים ולראות אם צריך לחדד עוד את `SUMMARY_SYSTEM_PROMPT` (יותר תמציתי/קוהרנטי).
 3. לעקוב אם שני תיקוני המיזוג מטפלים גם במקרים אחרים של כרטיסים כפולים לאותו אירוע (לא רק יצהר/סוריה) — הבאג השני (since) רלוונטי לכל באקפיל שמעבד הודעה שעות אחרי שנשלחה, לאו דווקא בקבוצה.
+4. ערוצים "שקטים" (אבו עלי אקספרס, אהרון ידיעות, חדשות ישראל בטלגרם/newsil) — ראה חקירה למטה. הוספתי לוג סיבות חסימה per-channel (`backfill סיבות חסימה`, `נחסם AI/סבב`) — לעקוב יום-יומיים ולראות אם ה"אין סימן לאירוע ביטחוני" (פספוס היוריסטיקה) דומיננטי אצלם יותר משאר הערוצים (זה היה המצב אצל newsil בבדיקה ראשונית), לפני שמשנים משהו בכוונה (לא להרחיב מילות מפתח בלי נתונים — לקח קודם).
 
 ## פרטים טכניים
 AI: מאגרי מודלים Groq/Gemini/OpenRouter עם cooldown ל-429, פרומפט קומפקטי, cache. סיכום AI נוצר 30 דקות אחרי העדכון האחרון (`summarize_quiet_reports`) — חייב לצאת בעברית, אחרת נדחה ונוסה שוב בסבב הבא (`_is_hebrew_enough`). אילוסטרציית AI (מופעל, ראה מצב נוכחי) נוצרת 60 דקות אחרי העדכון האחרון לאירוע בלי מדיה (`generate_illustrations_for_quiet_reports`), מסומנת `raw.media[].ai_generated=true`, ונמחקת אוטומטית ברגע שמגיעה מדיה אמיתית (`_drop_ai_illustrations`). מדיה עד 25MB, וידאו גדול → כרטיס `video_link`, ניקוי מדיה אחרי 48 שעות. RPC `get_reports_for_user` ממיין לפי published_at. מנהלים: `admins.role`, RPCs is_owner/promote_admin/remove_admin. Web Push: push.py + sw.js + טבלת push_subscriptions; באנדרואיד להשתמש ב-registration.showNotification.
