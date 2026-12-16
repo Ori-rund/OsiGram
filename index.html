@@ -1315,7 +1315,7 @@ async function loadReports(){
   if(hidden)notes.push(hidden+' ממקור כבוי');
   if(bySettings)notes.push(bySettings+' לפי הגדרות');
   if(count)count.textContent=rows.length+' דיווחים'+(notes.length?' · הוסתרו '+notes.join(' · '):'');
-  if(pendingOpenReport){const id=pendingOpenReport;pendingOpenReport=null;if(rows.some(x=>String(x.id)===String(id)))openReport(id)}
+  if(pendingOpenReport){const id=pendingOpenReport;pendingOpenReport=null;openReport(id)}
   const showAll=rows.length>S.panelCount;const allNav=document.querySelector('#allReportsNav');const allFeed=document.querySelector('#allReportsFeed');if(allNav)allNav.classList.toggle('show',showAll);if(allFeed)allFeed.style.display=showAll?'inline-block':'none';
 }
 let reportsChannel=null;
@@ -2075,7 +2075,10 @@ document.addEventListener('click',async e=>{
   const s=r.data;
   document.querySelector('#srcId').value=s.id;
   document.querySelector('#srcName').value=s.name||'';
-  document.querySelector('#srcUrl').value=s.url||s.handle||'';
+  const srcUrlInput=document.querySelector('#srcUrl');
+  srcUrlInput.value=s.url||s.handle||'';
+  srcUrlInput.dataset.origUrl=s.url||'';
+  srcUrlInput.dataset.origHandle=s.handle||'';
   document.querySelector('#srcType').value='telegram';
   document.querySelector('#srcActive').value=s.is_active?'1':'0';
   document.querySelector('#srcPriority').value=s.priority??60;
@@ -2092,10 +2095,19 @@ document.querySelector('#srcSave').onclick=async()=>{
   const rawUrl=document.querySelector('#srcUrl').value.trim();
   if(!name){msg.textContent='שם הוא שדה חובה';return}
   if(!rawUrl){msg.textContent='כתובת היא שדה חובה';return}
-  // אותה ולידציה כמו בהוספה, אחרת עריכה היא דלת אחורית לכתובת פסולה
-  const parsed=parseSource(rawUrl);
-  if(!parsed||parsed.error){msg.textContent=parsed?parsed.error:'כתובת לא תקינה';return}
-  const patch={name,url:parsed.url,handle:parsed.handle,
+  const srcUrlInput=document.querySelector('#srcUrl');
+  let newUrl,newHandle;
+  if(rawUrl===srcUrlInput.dataset.origUrl||rawUrl===srcUrlInput.dataset.origHandle){
+    // הכתובת לא השתנתה — לא מריצים עליה את ולידציית "טלגרם בלבד" מחדש,
+    // אחרת לא ניתן לערוך (שם/עדיפות/אמינות) מקור ישן שאינו טלגרם
+    newUrl=srcUrlInput.dataset.origUrl||rawUrl; newHandle=srcUrlInput.dataset.origHandle||'';
+  } else {
+    // אותה ולידציה כמו בהוספה, אחרת עריכה היא דלת אחורית לכתובת פסולה
+    const parsed=parseSource(rawUrl);
+    if(!parsed||parsed.error){msg.textContent=parsed?parsed.error:'כתובת לא תקינה';return}
+    newUrl=parsed.url; newHandle=parsed.handle;
+  }
+  const patch={name,url:newUrl,handle:newHandle,
     source_type:document.querySelector('#srcType').value,
     is_active:document.querySelector('#srcActive').value==='1',
     priority:Number(document.querySelector('#srcPriority').value)||60,
