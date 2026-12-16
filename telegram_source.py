@@ -183,7 +183,8 @@ async def backfill(client: TelegramClient, sources: list[dict]) -> None:
         handle = _handle(source)
         if not handle:
             continue
-        counts = {"inserted": 0, "deduped": 0, "skipped": 0, "filtered": 0}
+        counts: dict = {"inserted": 0, "deduped": 0, "skipped": 0, "filtered": 0}
+        reasons: dict[str, int] = {}
         try:
             async for message in client.iter_messages(handle, limit=settings.backfill_limit):
                 item = _build_item(source, message)
@@ -194,6 +195,13 @@ async def backfill(client: TelegramClient, sources: list[dict]) -> None:
                 keep, reason, item = screen(item, use_ai=False)
                 if not keep:
                     counts["filtered"] = counts.get("filtered", 0) + 1
+                    # אבחון: "filtered: 7" בלוג לא אומר למה — ערוץ
+                    # שחוסם כמעט 100% מהתוכן שלו צריך שיהיה אפשר
+                    # לראות אם זו חסימה אמיתית (ספורט/פוליטיקה) או
+                    # שההיוריסטיקה הזולה (use_ai=False) פשוט לא
+                    # מזהה את הניסוח שלו כביטחוני, בעוד ה-AI
+                    # (periodic_poll) כן היה מזהה.
+                    reasons[reason] = reasons.get(reason, 0) + 1
                     continue
                 # מדיה רק להודעות שבאמת עוד לא נקלטו — אחרת כל
                 # דיפלוי מוריד ומעלה מחדש את אותה תמונה מההיסטוריה,
@@ -218,6 +226,8 @@ async def backfill(client: TelegramClient, sources: list[dict]) -> None:
 
         mark_fetched(source["id"], ok=True)
         log.info("backfill · %-20s · %s", handle[:20], counts)
+        if reasons:
+            log.info("backfill סיבות חסימה · %-20s · %s", handle[:20], reasons)
         await asyncio.sleep(JOIN_DELAY_SEC)
 
 
@@ -430,6 +440,11 @@ async def run() -> None:
                             # ידועה.
                             if item.get("source_id") and item.get("external_id"):
                                 mark_seen(item["source_id"], str(item["external_id"]))
+                            # אבחון: ערוץ שחוסם כמעט הכל צריך שיהיה
+                            # אפשר לראות אם זו החלטת AI אמיתית (מתחיל
+                            # ב-"AI ·") או נפילה להיוריסטיקה זולה בגלל
+                            # 429/תקלת ספק (ראה heuristic_relevance).
+                            log.info("נחסם AI/סבב · %-22s · %s", handle[:22], _reason[:60])
                         # הודעות חדשות אחרי ניתוק מגיעות כאן בפרץ אחד,
                         # וקריאות AI רצופות בלי שום המתנה ביניהן הן
                         # בדיוק מה שמפיל את Groq/Gemini ב-429 (יותר מדי
