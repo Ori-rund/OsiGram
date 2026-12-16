@@ -1,4 +1,4 @@
-# OSINET-PRO · Collector
+# OsiGram · Collector
 
 הוורקר שמזרים דאטה אמיתי לאתר. רץ בנפרד מ-Vercel, כותב ל-Supabase,
 והאתר מתעדכן לבד דרך Realtime שכבר מחובר ב-`index.html`.

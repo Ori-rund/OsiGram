@@ -74,7 +74,7 @@ def build_payload(report: dict) -> dict:
     payload = {
         "title": (report.get("title") or "אירוע חדש")[:120],
         "body": where or "אירוע חדש",
-        "tag": "osinet-" + str(report["id"]),
+        "tag": "osigram-" + str(report["id"]),
         "url": "/?report=" + str(report["id"]),
         "severity": report.get("severity") or "low",
     }

@@ -1,4 +1,4 @@
-/* OSINET-PRO · service worker: מציג התראות Web Push גם כשהאתר סגור.
+/* OsiGram · service worker: מציג התראות Web Push גם כשהאתר סגור.
    הוורקר שולח {title, body, tag, url}; בלחיצה פותחים את הדיווח. */
 self.addEventListener('install', () => self.skipWaiting());
 self.addEventListener('activate', e => e.waitUntil(self.clients.claim()));
@@ -8,7 +8,7 @@ self.addEventListener('push', e => {
   try { d = e.data ? e.data.json() : {}; } catch (_) { d = { body: e.data ? e.data.text() : '' }; }
   e.waitUntil(self.registration.showNotification(d.title || 'אירוע חדש', {
     body: d.body || '',
-    tag: d.tag || 'osinet',        // אותה תגית מחליפה התראה קיימת במקום להכפיל
+    tag: d.tag || 'osigram',        // אותה תגית מחליפה התראה קיימת במקום להכפיל
     icon: '/assets/apple-touch-icon.png',
     badge: '/assets/favicon-64.png',
     ...(d.image ? { image: d.image } : {}),   // תמונה גדולה בהתראה (אם יש; סרטון לא נשלח)

@@ -24,7 +24,7 @@ from store import active_sources, log_run, mark_fetched, save
 log = logging.getLogger("rss")
 
 MAX_SUMMARY_CHARS = 400
-USER_AGENT = "osinet-pro/1.0 (+https://osinet-pro.vercel.app)"
+USER_AGENT = "osigram/1.0 (+https://osinet-pro.vercel.app)"
 _HTML_TAG = re.compile(r"<[^>]+>")
 _IMG_SRC = re.compile(r'<img[^>]+src=["\']([^"\']+)["\']', re.IGNORECASE)
 

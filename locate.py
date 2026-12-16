@@ -58,7 +58,7 @@ _REGION_PATTERNS = [
 # תיבת ישראל + יהודה ושומרון + עזה — כדי שגיאוקוד לא יחזיר "נעה" מסרביה
 _BBOX = (29.40, 33.50, 34.20, 35.95)  # lat_min, lat_max, lng_min, lng_max
 _cache: dict[str, tuple[float, float] | None] = {}
-_UA = "OSINET-PRO/1.0 (location lookup for new settlements)"
+_UA = "OsiGram/1.0 (location lookup for new settlements)"
 
 
 def region_from_text(text: str) -> tuple[str, float, float] | None:
