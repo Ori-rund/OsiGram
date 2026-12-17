@@ -37,6 +37,7 @@ from store import (already_ingested, active_sources, attach_media_only, find_lat
 
 log = logging.getLogger("telegram")
 
+OREF_HANDLE = "tzevaadomm"  # "צופר - צבע אדום" — היחיד שבו תקף הדפוס של _try_attach_standalone_media
 JOIN_DELAY_SEC = 4          # השהיה בין ערוצים — הגנה מפני הגבלת ספאם
 RESUBSCRIBE_SEC = 300       # רענון רשימת הערוצים — ערוץ שנוסף באתר נקלט תוך כ-5 דקות
 POLL_SEC = 180              # סריקה יזומה של הערוצים, ראה הערה ב-periodic_poll
@@ -161,7 +162,15 @@ async def _try_attach_standalone_media(source: dict, message) -> None:
     _build_item זרק אותה מייד ושום מדיה לא הגיעה לאתר. מצרפים
     אותה לדיווח האחרון מאותו ערוץ (ראה store.find_latest_report) —
     אם אין כזה בחלון הזמן, לא מנחשים לאיזה אירוע היא שייכת.
+
+    מוגבל בכוונה לערוץ צופר בלבד (OREF_HANDLE): דלף אמיתי — ערוץ
+    אחר ("שמחה רז") פרסם וידאו/תמונה של הפגנה בלי כיתוב כמה דקות
+    אחרי דיווח לגמרי לא קשור (זריקת אבנים) מאותו ערוץ, וההיוריסטיקה
+    "הדיווח האחרון מאותו ערוץ" הדביקה אותם — אין פה שום דפוס של
+    "ההודעה הבאה היא התמונה של האירוע הקודם" כמו אצל צופר.
     """
+    if _handle(source) != OREF_HANDLE:
+        return
     file = getattr(message, "file", None)
     if not file or not file.mime_type:
         return
