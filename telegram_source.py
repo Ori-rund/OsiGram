@@ -50,16 +50,22 @@ AI_CALL_SPACING_SEC = 1.5   # השהיה בין קריאות סינון רצופ
 # MEDIA_MAX_MB מאפשר לשנות; אל תעלה מעל תקרת ה-bucket.
 MEDIA_MAX_BYTES = int(os.getenv("MEDIA_MAX_MB", "25")) * 1024 * 1024
 
-# "חדשות ישראל בטלגרם" (newsil) מצרף לכל הודעה סיומת שיווקית קבועה
-# ("| לפרסום בערוץ חדשות ישראל בטלגרם") — לא חלק מהתוכן, רק נספחת
-# לפי בקשת אורי. מוסרת בכוונה רק מהערוץ הזה.
+# "חדשות ישראל בטלגרם" (newsil) מצרף לכל הודעה קריאות קבועות
+# ("| לפרסום בערוץ חדשות ישראל בטלגרם", "לשליחת תיעוד מהשטח") —
+# לא חלק מהתוכן, רק נספחות לפי בקשת אורי. מוסרות בכוונה רק מהערוץ
+# הזה. סדר הרשימה קובע: מסירים קודם את הסיומת החיצונית ביותר, כדי
+# שהביטוי הבא יתפוס את מה שנחשף בסוף אחרי ההסרה הקודמת.
 NEWSIL_HANDLE = "newsil"
-_NEWSIL_SUFFIX_RE = re.compile(r"\s*\|\s*לפרסום בערוץ חדשות ישראל בטלגרם\s*$")
+_NEWSIL_BOILERPLATE_RE = [
+    re.compile(r"\s*\|\s*לפרסום בערוץ חדשות ישראל בטלגרם\s*$"),
+    re.compile(r"\s*\|?\s*לשליחת תיעוד מהשטח\s*$"),
+]
 
 
 def _strip_source_boilerplate(text: str, handle: str | None) -> str:
     if handle == NEWSIL_HANDLE:
-        text = _NEWSIL_SUFFIX_RE.sub("", text).rstrip()
+        for pattern in _NEWSIL_BOILERPLATE_RE:
+            text = pattern.sub("", text).rstrip()
     return text
 
 
