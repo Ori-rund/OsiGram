@@ -869,7 +869,7 @@ def summarize_quiet_reports() -> int:
     return done
 
 
-ILLUSTRATION_QUIET_MINUTES = int(os.getenv("ILLUSTRATION_QUIET_MINUTES", "30"))
+ILLUSTRATION_QUIET_MINUTES = int(os.getenv("ILLUSTRATION_QUIET_MINUTES", "15"))
 ILLUSTRATION_LOOKBACK_HOURS = 24
 ILLUSTRATION_BATCH = 3
 ILLUSTRATION_MAX_ATTEMPTS = 2
@@ -877,7 +877,7 @@ _illustration_attempts: dict[str, int] = {}  # כמו _summary_attempts — עד
 
 
 def generate_illustrations_for_quiet_reports() -> int:
-    """אילוסטרציית AI לאירועים בלי מדיה בכלל, ששקטים ILLUSTRATION_QUIET_MINUTES (30) דקות.
+    """אילוסטרציית AI לאירועים בלי מדיה בכלל, ששקטים ILLUSTRATION_QUIET_MINUTES (15) דקות.
 
     כבוי כברירת מחדל — תלוי ב-relevance.ENABLE_AI_ILLUSTRATIONS (פיצ'ר
     במחקר: ראה CLAUDE.md, "לא לצרוך מכסת LLM" לפני שאורי יאשר להפעיל
