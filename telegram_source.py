@@ -34,7 +34,8 @@ from config import settings
 from enrich import enrich
 from relevance import screen
 from store import (already_ingested, active_sources, attach_media_only, find_latest_report,
-                    log_run, mark_fetched, mark_seen, save, set_telegram_status, upload_media)
+                    find_report_by_external_id, log_run, mark_fetched, mark_seen, save,
+                    set_telegram_status, upload_media)
 
 log = logging.getLogger("telegram")
 
@@ -199,33 +200,40 @@ async def _try_attach_standalone_media(source: dict, message) -> None:
     """הודעת תמונה/סרטון בלי כיתוב מספיק כדי להיחשב תוכן (ראה
     _build_item — פחות מ-12 תווים) עדיין מטופלת, לא נזרקת בשקט.
 
-    דלף בפועל: צופר שולח כמעט תמיד את התמונה/הצילום של האירוע
-    בהודעה נפרדת מיד אחרי התרעת צבע אדום, בלי כיתוב. עד עכשיו
-    _build_item זרק אותה מייד ושום מדיה לא הגיעה לאתר. מצרפים
-    אותה לדיווח האחרון מאותו ערוץ (ראה store.find_latest_report) —
-    אם אין כזה בחלון הזמן, לא מנחשים לאיזה אירוע היא שייכת.
+    שני מסלולים לזהות לאיזה דיווח המדיה שייכת:
 
-    מוגבל בכוונה לערוץ צופר בלבד (OREF_HANDLE): דלף אמיתי — ערוץ
-    אחר ("שמחה רז") פרסם וידאו/תמונה של הפגנה בלי כיתוב כמה דקות
-    אחרי דיווח לגמרי לא קשור (זריקת אבנים) מאותו ערוץ, וההיוריסטיקה
-    "הדיווח האחרון מאותו ערוץ" הדביקה אותם — אין פה שום דפוס של
-    "ההודעה הבאה היא התמונה של האירוע הקודם" כמו אצל צופר.
+    1. תגובת טלגרם מפורשת (reply_to_msg_id) להודעה קודמת שכבר הפכה
+       לדיווח — מדויק וחד-משמעי, לא תלוי בערוץ או בזמן שעבר: טלגרם
+       עצמו אומר לאיזו הודעה זו תגובה (ראה store.find_report_by_
+       external_id). דלף בפועל שהוביל לפיצ'ר: "חדר מצב יו״ש" הגיב
+       עם תמונה להודעה קודמת שעות אחרי שפורסמה.
+    2. גיבוי: "הדיווח האחרון מאותו ערוץ" (store.find_latest_report),
+       מוגבל בכוונה לערוץ צופר בלבד (OREF_HANDLE), שתמיד שולח את
+       התמונה בהודעה נפרדת מיד אחרי התרעת צבע אדום, בלי reply אמיתי.
+       דלף בפועל שהגביל את זה לצופר: ערוץ אחר ("שמחה רז") פרסם
+       וידאו/תמונה של הפגנה בלי כיתוב כמה דקות אחרי דיווח לגמרי לא
+       קשור (זריקת אבנים) מאותו ערוץ, וקרבה בזמן בלבד (בלי reply)
+       הדביקה אותם בטעות — לכן מסלול 2 לא מורחב לכל הערוצים.
     """
-    if _handle(source) != OREF_HANDLE:
-        return
     file = getattr(message, "file", None)
     if not file or not file.mime_type:
         return
     if not (file.mime_type.startswith("image/") or file.mime_type.startswith("video/")):
         return
-    when = message.date.astimezone(timezone.utc) if message.date else None
-    latest = find_latest_report(source_id=source["id"], reference_time=when)
-    if not latest:
+    target = None
+    reply_to = getattr(message, "reply_to", None)
+    reply_id = getattr(reply_to, "reply_to_msg_id", None) if reply_to else None
+    if reply_id:
+        target = find_report_by_external_id(source["id"], str(reply_id))
+    if not target and _handle(source) == OREF_HANDLE:
+        when = message.date.astimezone(timezone.utc) if message.date else None
+        target = find_latest_report(source_id=source["id"], reference_time=when)
+    if not target:
         return
     stub = await _attach_media(message, {"source_id": source["id"], "external_id": message.id})
     media = (stub.get("raw") or {}).get("media") or []
     if media:
-        attach_media_only(latest["id"], media)
+        attach_media_only(target["id"], media)
 
 
 async def backfill(client: TelegramClient, sources: list[dict]) -> None:

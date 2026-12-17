@@ -926,6 +926,31 @@ def generate_illustrations_for_quiet_reports() -> int:
     return done
 
 
+def find_report_by_external_id(source_id: str, external_id: str) -> dict | None:
+    """הדיווח שההודעה הזו (external_id, אותו ערוץ) כבר נרשמה בו כמקור.
+
+    שימוש: תגובת טלגרם מפורשת (reply_to_msg_id) של הודעת מדיה בלי
+    כיתוב להודעה קודמת שכבר הפכה לדיווח — ראה
+    telegram_source._try_attach_standalone_media. בניגוד ל-
+    find_latest_report (ניחוש לפי קרבה בזמן, שהוביל בעבר לצירוף מדיה
+    לא קשורה — ראה sportsimkha ב-CLAUDE.md), כאן הזיהוי מדויק: טלגרם
+    עצמו אומר לאיזו הודעה זו תגובה, בלי תלות בכמה זמן עבר.
+    """
+    rows = (
+        db().table("report_sources").select("report_id")
+        .eq("source_id", source_id).eq("external_id", str(external_id))
+        .limit(1).execute().data or []
+    )
+    if not rows:
+        return None
+    result = (
+        db().table("reports").select("id,title,content,source_count,severity,raw")
+        .eq("id", rows[0]["report_id"]).limit(1).execute()
+    )
+    rows = result.data or []
+    return rows[0] if rows else None
+
+
 def find_latest_report(window_minutes: int = 15, source_id: str | None = None,
                         reference_time: datetime | None = None) -> dict | None:
     """הדיווח האחרון שהערוץ הזה עצמו דיווח עליו — יעד לצירוף פרגמנט קצר (ראה למעלה).
