@@ -69,4 +69,4 @@ Railway: project 5e17153e-0aef-4338-ad26-a692da6ad959, service 7d860b22-6bfd-41e
 
 ## פרטים טכניים
 AI: מאגרי מודלים Groq/Gemini/OpenRouter עם cooldown ל-429, פרומפט קומפקטי, cache. סיכום AI נוצר 30 דקות אחרי העדכון האחרון (`summarize_quiet_reports`) — חייב לצאת בעברית, אחרת נדחה ונוסה שוב בסבב הבא (`_is_hebrew_enough`). אילוסטרציית AI (מופעל, ראה מצב נוכחי) נוצרת 60 דקות אחרי העדכון האחרון לאירוע בלי מדיה (`generate_illustrations_for_quiet_reports`), מסומנת `raw.media[].ai_generated=true`, ונמחקת אוטומטית ברגע שמגיעה מדיה אמיתית (`_drop_ai_illustrations`). מדיה עד 25MB, וידאו גדול → כרטיס `video_link`, ניקוי מדיה אחרי 48 שעות. RPC `get_reports_for_user` ממיין לפי published_at. מנהלים: `admins.role`, RPCs is_owner/promote_admin/remove_admin. Web Push: push.py + sw.js + טבלת push_subscriptions; באנדרואיד להשתמש ב-registration.showNotification.
-כללי עבודה: להעלות לגיטהאב ישירות (יש הרשאת push), להריץ בדיקות לפני, לדווח לאורי בעברית בקצרה מה השתנה.
+כללי עבודה: להעלות לגיטהאב ישירות (יש הרשאת push), להריץ בדיקות לפני, לדווח לאורי בעברית בקצרה מה השתנה. כשצריך סאונד/מוזיקה (למשל לסרטונים) — לחפש ב-Openverse (openverse.org, רישוי CC ברור) ולא במקור אחר.
