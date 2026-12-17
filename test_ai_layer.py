@@ -115,7 +115,12 @@ with mock.patch("relevance._set_ai_status"):
         check("טקסט קצר מדי — בלי קריאה", r.summarize_event("קצר"), None)
         check("לא נקראה ה-AI", m.called, False)
     with mock.patch("relevance._call_ai", return_value={"summary": "נהרגו 3 אנשים"}):
-        check("תקציר שממציא נפגעים נפסל", r.summarize_event("עדכון: ירי לעבר רכב, ללא נפגעים. " * 4), None)
+        check("תקציר שממציא נפגעים נפסל", r.summarize_event("עדכון (א, 18:00:00): ירי לעבר רכב, ללא נפגעים. " * 4), None)
+    with mock.patch("relevance._call_ai") as m:
+        check("מקור בודד בלי עדכון — מוחזר כמו שהוא בלי קריאת AI", r.summarize_event("תיעוד | חמוש יורה לעבר עובדי חברת החשמל"), "תיעוד | חמוש יורה לעבר עובדי חברת החשמל")
+        check("לא נקראה ה-AI על מקור בודד", m.called, False)
+    with mock.patch("relevance._call_ai", return_value={"summary": "לא הוזנו נתוני עדכון לתקציר."}):
+        check("תקציר-התחמקות נפסל", r.summarize_event("עדכון (א, 18:00:00): ירי לעבר רכב בנעה. " * 3), None)
 
 print("\n" + ("✅ הכל עבר" if all(R) else f"❌ {R.count(False)} כשלים"))
 raise SystemExit(0 if all(R) else 1)

@@ -962,6 +962,13 @@ def summarize_event(full_story: str) -> str | None:
     text = (full_story or "").strip()
     if len(text) < 20:
         return None
+    if "עדכון (" not in text:
+        # מקור בודד בלי שום עדכון נוסף — אין פה רצף לדחוס, ואין טעם
+        # לבקש מה-AI "לנסח מחדש" משפט בודד: דלף בפועל (8g, "חמוש יורה
+        # לעבר עובדי חברת החשמל...") — הניסוח מחדש הפך "יורה" (ירי) ל"יצר
+        # קשר עציי", ניסוח שגוי/לא קיים בעברית. הטקסט המקורי כבר תמציתי
+        # ומדויק מספיק בעצמו, אז פשוט מחזירים אותו כמו שהוא.
+        return text
     result = _call_ai(text, system_prompt=SUMMARY_SYSTEM_PROMPT, max_tokens=500, input_chars=2500)
     if not result:
         return None
