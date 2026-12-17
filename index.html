@@ -299,7 +299,15 @@ body.light .sup-msg.mine{background:#e3f6ec;border-color:#bfe6d2}
 .sup-file-btn{cursor:pointer;font-size:12px;padding:8px 12px}
 .sup-file-names{font-size:11px;color:var(--muted);flex:1;min-width:120px}
 .sup-admin-grid{display:grid;grid-template-columns:260px 1fr;gap:14px}
-#supportAdminDeleteBtns{display:flex;gap:8px;margin-bottom:10px;flex-wrap:wrap}
+.sup-toolbar{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px;flex-wrap:wrap;padding:10px 12px;background:var(--panel2);border:1px solid var(--line);border-radius:10px}
+.sup-toolbar-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.sup-btn{border-radius:9px;padding:8px 14px;font-size:12px;font-weight:600;border:1px solid var(--line);background:transparent;color:var(--text);cursor:pointer;transition:filter .15s}
+.sup-btn:hover{filter:brightness(1.2)}
+.sup-btn-ghost{color:var(--muted)}
+.sup-btn-warn{border-color:#5a4512;color:var(--amber);background:#2a2008}
+.sup-btn-danger{border-color:#5a1d24;color:var(--red);background:#2a0e12}
+body.light .sup-btn-warn{background:#fff6e0;border-color:#e7cf96}
+body.light .sup-btn-danger{background:#ffe9eb;border-color:#f0b9c0}
 .sup-thread-list{display:flex;flex-direction:column;gap:6px;max-height:520px;overflow-y:auto}
 .sup-thread-item{width:100%;text-align:right;padding:10px;border:1px solid var(--line);border-radius:9px;background:var(--panel2);cursor:pointer;font-size:12px;color:var(--text)}
 .sup-thread-item.active{border-color:var(--cyan)}
@@ -833,7 +841,7 @@ body.light .notify-msg.err{color:#8f6200}
 <div id="supportThreadListUser" class="sup-thread-list empty">טוען פניות...</div>
 </div>
 <div id="supportThreadView" style="display:none">
-<div class="sup-compose-row" style="margin-bottom:10px"><button class="ghost-btn" id="supportBackBtn">→ חזרה לרשימת הפניות</button><span id="supportThreadStatus" class="sup-status-pill" style="background:var(--muted)"></span><button class="ghost-btn" id="supportCloseBtn">סגירת השיחה</button><button class="ghost-btn" id="supportDeleteBtn">מחיקת השיחה</button></div>
+<div class="sup-toolbar"><button class="sup-btn sup-btn-ghost" id="supportBackBtn">→ חזרה לרשימת הפניות</button><div class="sup-toolbar-actions"><span id="supportThreadStatus" class="sup-status-pill" style="background:var(--muted)"></span><button class="sup-btn" id="supportCloseBtn">סגירת השיחה</button><button class="sup-btn sup-btn-danger" id="supportDeleteBtn">מחיקת השיחה</button></div></div>
 <div id="supportThread" class="sup-thread"><div class="empty">טוען פנייה...</div></div>
 <div class="sup-compose" id="supportCompose">
 <textarea id="supportBody" rows="3" placeholder="כתבו כאן את הבעיה או השאלה שלכם..."></textarea>
@@ -848,7 +856,7 @@ body.light .notify-msg.err{color:#8f6200}
 <div class="sup-admin-grid">
 <div id="supportThreadList" class="sup-thread-list empty">טוען פניות...</div>
 <div class="sup-admin-selected">
-<div id="supportAdminDeleteBtns" style="display:none"><span id="supportAdminThreadStatus" class="sup-status-pill" style="background:var(--muted)"></span><button class="ghost-btn" id="supportAdminCloseBtn"></button><button class="ghost-btn" id="supportAdminDeleteMineBtn">מחיקה עבורי בלבד</button><button class="ghost-btn" id="supportAdminDeleteBothBtn">מחיקה גם עבור המשתמש</button></div>
+<div id="supportAdminDeleteBtns" class="sup-toolbar" style="display:none"><button class="sup-btn sup-btn-ghost" id="supportAdminBackBtn">→ חזרה לרשימת הפניות</button><div class="sup-toolbar-actions"><span id="supportAdminThreadStatus" class="sup-status-pill" style="background:var(--muted)"></span><button class="sup-btn" id="supportAdminCloseBtn"></button><button class="sup-btn sup-btn-warn" id="supportAdminDeleteMineBtn">מחיקה עבורי בלבד</button><button class="sup-btn sup-btn-danger" id="supportAdminDeleteBothBtn">מחיקה גם עבור המשתמש</button></div></div>
 <div id="supportAdminThread" class="sup-thread"><div class="empty">בחרו פנייה מהרשימה</div></div>
 <div class="sup-compose" id="supportAdminCompose" style="display:none">
 <textarea id="supportAdminBody" rows="3" placeholder="כתבו תשובה..."></textarea>
@@ -2559,6 +2567,7 @@ function closeSupportAdminThreadView(){
   document.querySelector('#supportAdminThread').innerHTML='<div class="empty">בחרו פנייה מהרשימה</div>';
   loadSupportAdminThreads();
 }
+document.querySelector('#supportAdminBackBtn').onclick=closeSupportAdminThreadView;
 document.querySelector('#supportAdminDeleteMineBtn').addEventListener('click',async()=>{
   if(!sb||!supportAdminSelectedThread)return;
   if(!window.confirm('להסתיר את הפנייה הזו אצלך בלבד? היא תחזור לרשימה אם יגיע עדכון חדש.'))return;
