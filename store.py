@@ -877,6 +877,13 @@ def generate_illustrations_for_quiet_reports() -> int:
     מדיה אמיתית שמגיעה אחר כך (attach_source/attach_media_only) מוחקת את
     האילוסטרציה הזו אוטומטית — ראה _drop_ai_illustrations — ולכן כאן
     מספיק לבדוק "אין בכלל media" כדי לדעת שגם אילוסטרציה קודמת לא קיימת.
+
+    לא מסננים status=dismissed: אירוע נסגר אוטומטית ("חזרה לשגרה",
+    ראה auto_resolve_stale_reports) אחרי 3 שעות שקט, שזה הרבה אחרי
+    60 הדקות שקט שמזכות אילוסטרציה — אירוע שהספיק להיסגר לפני
+    שהתור הגיע אליו (למשל בגלל ILLUSTRATION_BATCH או תקלת ספק
+    זמנית) היה נשאר בלי אילוסטרציה לצמיתות, גם כשהוא עדיין נגיש
+    ומוצג דרך קישור שיתוף ישיר. דלף בפועל: 7z/8e.
     """
     import relevance
     if not relevance.ENABLE_AI_ILLUSTRATIONS:
@@ -887,7 +894,6 @@ def generate_illustrations_for_quiet_reports() -> int:
     rows = (
         db().table("reports").select("id,title,content,raw,published_at")
         .lt("published_at", quiet_before).gt("published_at", since)
-        .neq("status", "dismissed")
         .order("published_at", desc=True).limit(50)
         .execute().data or []
     )
