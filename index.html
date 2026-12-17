@@ -1369,9 +1369,9 @@ async function renderSourceKpi(){
   set('#kpiSources',active);
   set('#kpiSourcesSub','מתוך '+rows.length+' מוגדרים');
 }
-function renderReportList(rows,target,newIds){
+function renderReportList(rows,target,newIds,emptyMsg){
   const box=document.querySelector(target);if(!box)return;
-  if(!rows.length){box.innerHTML='<div class="empty">אין דיווחים כרגע!</div>';return}
+  if(!rows.length){box.innerHTML='<div class="empty">'+(emptyMsg||'אין דיווחים כרגע!')+'</div>';return}
   box.innerHTML=rows.map(r=>{
     const source=escapeHtml('מקור: '+(r.source_name||r.source_type||'לא צוין'));
     // תואם לreportTime/rankReports: מה שמוצג כ"לפני X" הוא אותו שדה שקובע את הסדר בפיד,
@@ -1928,7 +1928,9 @@ async function runAdvSearch(){
   if(mySeq!==advSearchSeq)return; // תוצאה מאוחרת שהגיעה אחרי חיפוש חדש יותר — מתעלמים
   if(result.error){box.innerHTML='<div class="empty">שגיאת חיפוש<br><small>'+escapeHtml(result.error.message||'')+'</small></div>';return}
   const rows=(result.data||[]).filter(fromActiveSource).filter(passesSettings);
-  renderReportList(rows,'#advSearchList');
+  // הודעת "אין תוצאות" ממוקדת לפי הסינון הפעיל — עדיפות למיקום (ספציפי יותר) ואז תאריך
+  const emptyMsg=location?'אין דיווחים ממיקום זה❗':date?'אין דיווחים מיום זה❗':null;
+  renderReportList(rows,'#advSearchList',null,emptyMsg);
 }
 document.querySelector('#advSearchBtn').onclick=openAdvSearch;
 document.querySelector('#closeAdvSearch').onclick=closeAdvSearch;
