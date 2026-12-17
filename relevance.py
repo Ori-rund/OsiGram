@@ -952,11 +952,19 @@ _ILLUSTRATION_PROMPT = (
 # לכן ל-Cloudflare בלבד מתרגמים/מתמצתים קודם לתיאור קצר באנגלית דרך
 # אותה שרשרת AI (Groq/Gemini טקסט, לא תמונה) — אם זה נכשל, נופלים
 # חזרה לפרומפט העברי המקורי (עדיף משהו על כלום).
+# לקח נוסף (17.12): פרומפט שמבקש תיאור "כללי/מופשט" של סוג האירוע הוציא
+# תמונות גנריות לא קשורות בכלל (דיווח על רכב שדרס מפגין בהפגנה הוציא
+# תמונת בניין ומסילת רכבת) — מודל קטן/מהיר כמו flux-schnell צריך תיאור
+# סצנה קונקרטי (עצמים/פעולה/רקע) כדי לצייר משהו רלוונטי, לא קטגוריה
+# מופשטת. לכן התרגום מתבקש עכשיו על פרטים חזותיים קונקרטיים מהאירוע
+# (כלי רכב, קהל, כביש וכו'), ורק הסגנון (איור, לא תצלום) נשאר מופשט.
 _ILLUSTRATION_EN_SYSTEM_PROMPT = (
-    "You translate a short Hebrew news item into ONE short, neutral English "
-    "sentence describing the general type of scene, for a symbolic/abstract "
-    "news illustration (not a real photo). No names, no text/logos/flags, "
-    "no identifiable real people, no graphic violence. "
+    "You turn a short Hebrew news item into ONE vivid English sentence (15-30 "
+    "words) describing the concrete visual scene for a news illustration: the "
+    "setting, key objects/vehicles, and action — not an abstract category. "
+    "Example: 'a car speeding through a crowd of protesters blocking a highway "
+    "at dusk, smoke in the background'. No names, no text/logos/flags, no "
+    "identifiable real people's faces, no graphic violence or gore. "
     'Return strict JSON: {"image_prompt": "..."}'
 )
 
@@ -970,10 +978,10 @@ def _illustration_prompt_en(title: str, content: str) -> str:
     translated = result.get("image_prompt") if isinstance(result, dict) else None
     if isinstance(translated, str) and translated.strip():
         return (
-            "Symbolic, abstract news illustration (not a photo, not photorealistic) "
-            "depicting in general terms the type of event below. No text, no logos, "
-            "no identifiable flags, no real or imaginary human faces, no graphic "
-            "violence:\n" + translated.strip()
+            "Editorial news illustration (drawn/digital art, not a real photo) "
+            "of the following scene: " + translated.strip() + ". No text, no "
+            "logos, no flags, no real or imaginary identifiable human faces, "
+            "no graphic violence or gore."
         )
     return _ILLUSTRATION_PROMPT + text
 
