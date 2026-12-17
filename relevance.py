@@ -1061,7 +1061,10 @@ _ILLUSTRATION_EN_SYSTEM_PROMPT = (
     "person: the vehicle must be shown just a few meters from that person, "
     "bearing down directly on them, filling a large part of the frame, with "
     "the person in mid-motion (jumping/diving/flinching out of the way) — "
-    "never standing calmly at a safe distance in the background. Example: "
+    "never standing calmly at a safe distance in the background. The person "
+    "must be a separate pedestrian fully outside the vehicle, on the ground "
+    "or in the air beside/in front of it — never inside the car, never a "
+    "driver or passenger, never leaning out of a window or door. Example: "
     "'tight low-angle shot of a dark car lunging within meters of a man who is "
     "diving out of its path on a dirt road, tires kicking up dust, motion "
     "blur, dramatic golden-hour light'. For a different kind of attack (stabbing, "
@@ -1091,7 +1094,11 @@ def _illustration_prompt_en(title: str, content: str) -> str:
             "license plates, no signage, no real or imaginary identifiable "
             "human faces, no graphic violence, gore or blood, no visible "
             "impact/contact between vehicle and person. Any vehicle shown "
-            "must be a plain unbranded car with blank bodywork."
+            "must be a plain unbranded car with blank bodywork. Any person "
+            "near the vehicle must be a separate pedestrian fully outside "
+            "it (on the ground or in the air beside/in front of the car) — "
+            "never inside the vehicle, never a driver or passenger, never "
+            "leaning out of a window or door."
         )
     return _ILLUSTRATION_PROMPT + text
 
