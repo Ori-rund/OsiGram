@@ -1391,8 +1391,12 @@ function renderReportList(rows,target,newIds,emptyMsg){
     const verified=(r.source_count||1)>1?'<span class="src-count" title="מספר מקורות שדיווחו">✓ '+r.source_count+' מקורות</span>':'';
     const cat=r.raw&&r.raw.category?'<span class="cat-chip">'+escapeHtml(r.raw.category)+'</span>':'';
     const star=r.raw&&r.raw.promoted?'<span class="promoted-chip" title="נושא בעדיפות">★ עדיפות</span>':'';
+    // תגית ברשימה עצמה שהתמונה/וידאו של הדיווח נוצרו ע"י AI (לא תמונה אמיתית)
+    // בלי לפתוח את הדיווח — ראה גם התג המודגש על גבי התמונה בתוך הדיווח עצמו
+    const aiChip=((r.raw&&r.raw.media)||[]).some(m=>m.ai_generated)
+      ?'<span class="promoted-chip ai-illustration-chip" title="התמונה בדיווח נוצרה ע\'י בינה מלאכותית, לא תמונה אמיתית">🖼️ אילוסטרציית AI</span>':'';
     const arriveCls=newIds&&newIds.has(r.id)?' item-new':'';
-    return '<article class="item sev-'+escapeHtml(r.severity||'low')+arriveCls+'" data-report-id="'+escapeHtml(String(r.id))+'" data-source="'+escapeHtml(r.source_type||'manual')+'" data-sev="'+escapeHtml(r.severity||'low')+'"><h3>'+escapeHtml(r.title)+'</h3><p>'+formatReportBody(r.content)+'</p><div class="meta"><span class="tag">'+source+'</span>'+when+'<span class="severity '+reportSeverityClass(r.severity)+'">● '+severity+'</span>'+star+cat+verified+'<span class="tag">'+status+'</span>'+link+actions+'</div></article>';
+    return '<article class="item sev-'+escapeHtml(r.severity||'low')+arriveCls+'" data-report-id="'+escapeHtml(String(r.id))+'" data-source="'+escapeHtml(r.source_type||'manual')+'" data-sev="'+escapeHtml(r.severity||'low')+'"><h3>'+escapeHtml(r.title)+'</h3><p>'+formatReportBody(r.content)+'</p><div class="meta"><span class="tag">'+source+'</span>'+when+'<span class="severity '+reportSeverityClass(r.severity)+'">● '+severity+'</span>'+star+aiChip+cat+verified+'<span class="tag">'+status+'</span>'+link+actions+'</div></article>';
   }).join('');
 }
 function openAllReports(){document.querySelector('#allReportsModal').classList.add('open');renderReportList(latestReportRows,'#allReportsList')}
