@@ -957,7 +957,7 @@ body.light .notify-msg.err{color:#8f6200}
 <div id="reportBody"></div>
 </div></div>
 <div class="doc-modal" id="docModal"><div class="doc-box"><button class="doc-close" id="docClose">✕ סגירה</button><div id="docBody"></div></div></div>
-<div class="sup-lightbox" id="supLightbox"><button class="close-btn" id="supLightboxClose">✕ סגירה</button><img id="supLightboxImg" alt=""></div>
+<div class="sup-lightbox" id="supLightbox"><button class="close-btn" id="supLightboxClose">✕ סגירה</button><button type="button" class="rg-nav rg-prev" id="supLightboxPrev" onclick="supLightboxNav(-1)" aria-label="התמונה הקודמת">‹</button><img id="supLightboxImg" alt=""><button type="button" class="rg-nav rg-next" id="supLightboxNext" onclick="supLightboxNav(1)" aria-label="התמונה הבאה">›</button><div class="rg-dots" id="supLightboxDots"></div></div>
 <div class="modal" id="authModal"><div class="modal-box"><div class="mark" style="margin:auto" aria-label="OsiGram logo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.2 20 6v5.1c0 4.9-3.3 8.9-8 10.7-4.7-1.8-8-5.8-8-10.7V6l8-3.8Z" fill="none" stroke="currentColor" stroke-width="1.8"/><circle cx="12" cy="11" r="3" fill="currentColor"/><path d="M12 5.5v2M12 14.5v2M6.5 11h2M15.5 11h2" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg></div><h2>התחברות ל־OsiGram</h2><p>התחבר באמצעות Google. משתמשים חדשים יופיעו כממתינים לאישור מנהל.</p><button class="google-btn" id="googleBtn">המשך עם Google</button><button class="close-btn" onclick="closeAuth()">ביטול</button><div id="authMsg" style="color:var(--red);font-size:11px;margin-top:10px"></div></div></div>
 <script>
 const SUPABASE_URL='https://peymjlrerncrtjclcpod.supabase.co';
@@ -1211,7 +1211,9 @@ function videoGoFullscreen(btn){
 }
 function imgGoFullscreen(btn){
   const img=btn.previousElementSibling;
-  if(img&&img.src)openSupLightbox(img.src);
+  if(!img||!img.src)return;
+  const idx=repImgUrls.indexOf(img.src);
+  openSupLightbox(repImgUrls.length?repImgUrls:img.src, idx>=0?idx:0);
 }
 function safeUrl(value){
   // מקורות נקלטים אוטומטית, אז הכתובת אינה מהימנה. רק http/https.
@@ -2071,13 +2073,52 @@ document.querySelector('#docClose').onclick=closeDoc;
 docModal.onclick=e=>{if(e.target===docModal)closeDoc()};
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&docModal.classList.contains('open'))closeDoc()});
 
-/* ─────────── תצוגת מדיה במסך מלא (תמיכה טכנית) ─────────── */
+/* ─────────── תצוגת מדיה במסך מלא (תמיכה טכנית + תמונות דיווח) ─────────── */
 const supLightbox=document.querySelector('#supLightbox');
-function openSupLightbox(url){document.querySelector('#supLightboxImg').src=url;supLightbox.classList.add('open')}
-function closeSupLightbox(){supLightbox.classList.remove('open');document.querySelector('#supLightboxImg').src=''}
+// urlOrUrls: כתובת בודדת (קריאה ישנה, תמיכה טכנית) או מערך כתובות
+// (גלריית תמונות של דיווח) — מאפשר לגלול בין כל התמונות במסך מלא
+// בלי לסגור ולפתוח מחדש.
+let supLightboxUrls=[], supLightboxIndex=0;
+function openSupLightbox(urlOrUrls,idx){
+  supLightboxUrls=(Array.isArray(urlOrUrls)?urlOrUrls:[urlOrUrls]).filter(Boolean);
+  supLightboxIndex=Math.max(0,Math.min(supLightboxUrls.length-1,idx||0));
+  renderSupLightbox();
+  supLightbox.classList.add('open');
+}
+function renderSupLightbox(){
+  document.querySelector('#supLightboxImg').src=supLightboxUrls[supLightboxIndex]||'';
+  const multi=supLightboxUrls.length>1;
+  document.querySelector('#supLightboxPrev').style.display=multi?'':'none';
+  document.querySelector('#supLightboxNext').style.display=multi?'':'none';
+  const dots=document.querySelector('#supLightboxDots');
+  dots.style.display=multi?'':'none';
+  dots.innerHTML=multi?supLightboxUrls.map((_,i)=>'<span class="rg-dot'+(i===supLightboxIndex?' active':'')+'"></span>').join(''):'';
+}
+function supLightboxNav(dir){
+  if(supLightboxUrls.length<2)return;
+  supLightboxIndex=(supLightboxIndex+dir+supLightboxUrls.length)%supLightboxUrls.length;
+  renderSupLightbox();
+}
+function closeSupLightbox(){supLightbox.classList.remove('open');document.querySelector('#supLightboxImg').src='';supLightboxUrls=[];supLightboxIndex=0}
 document.querySelector('#supLightboxClose').onclick=closeSupLightbox;
 supLightbox.onclick=e=>{if(e.target===supLightbox)closeSupLightbox()};
-document.addEventListener('keydown',e=>{if(e.key==='Escape'&&supLightbox.classList.contains('open'))closeSupLightbox()});
+document.addEventListener('keydown',e=>{
+  if(!supLightbox.classList.contains('open'))return;
+  if(e.key==='Escape')closeSupLightbox();
+  // כיוון החיצים תואם את מיקום כפתורי הניווט (קודם מימין, בהתאם ל-RTL)
+  else if(e.key==='ArrowRight')supLightboxNav(-1);
+  else if(e.key==='ArrowLeft')supLightboxNav(1);
+});
+// החלקת אצבע (סוויפ) במובייל בין תמונות — אותו כיוון כמו החיצים.
+let supLightboxTouchX=null;
+supLightbox.addEventListener('touchstart',e=>{supLightboxTouchX=e.touches[0].clientX},{passive:true});
+supLightbox.addEventListener('touchend',e=>{
+  if(supLightboxTouchX===null)return;
+  const dx=e.changedTouches[0].clientX-supLightboxTouchX;
+  supLightboxTouchX=null;
+  if(Math.abs(dx)<40)return;
+  supLightboxNav(dx>0?-1:1);
+});
 
 const SITE_OWNER='OsiGram';
 const CONTACT_EMAIL='orirond@gmail.com';
@@ -2699,7 +2740,7 @@ function sevLabelFull(v){return v==='critical'?'קריטי':v==='high'?'גבוה
 
 // גלריית המדיה בעמוד הדיווח — ניווט בין כמה תמונות/סרטונים
 // שמקורות שונים צירפו לאותו אירוע (ראה openReport).
-let repGalleryIndex=0, repGalleryLen=0;
+let repGalleryIndex=0, repGalleryLen=0, repImgUrls=[];
 function repGalleryNav(dir){
   const track=document.querySelector('#repGallery .rg-track');
   if(!track)return;
@@ -2756,6 +2797,9 @@ async function openReport(id){
   // קודם. כמה פריטים — רצועה נגררת עם חיצים ונקודות.
   const mediaItems=((r.raw&&r.raw.media)||[]).map(m=>({type:m.type,url:safeUrl(m.url),href:m.type==='video_link'?safeUrl(m.href):null,ai:!!m.ai_generated})).filter(m=>m.type==='video_link'?m.href:m.url);
   repGalleryLen=mediaItems.length; repGalleryIndex=0;
+  // תמונות בלבד (לא וידאו/קישור-וידאו) — כדי שהגדלה למסך מלא תוכל
+  // לגלול בין כל התמונות של הדיווח, לא רק להציג אחת בודדת.
+  repImgUrls=mediaItems.filter(m=>m.type!=='video'&&m.type!=='video_link').map(m=>m.url);
   const aiNote='<div class="rep-ai-note">אילוסטרציה שנוצרה על ידי בינה מלאכותית, לא תמונה אמיתית מהאירוע</div>';
   // תגית מודגשת על גבי התמונה עצמה (לא רק טקסט מתחתיה) — כדי שלא
   // יתבלבלו בין אילוסטרציה שנוצרה ע"י AI לתמונה אמיתית מהשטח
