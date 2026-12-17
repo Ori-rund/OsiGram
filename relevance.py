@@ -1066,9 +1066,12 @@ _ILLUSTRATION_EN_SYSTEM_PROMPT = (
     "diving out of its path on a dirt road, tires kicking up dust, motion "
     "blur, dramatic golden-hour light'. For a different kind of attack (stabbing, "
     "shooting, stone-throwing, etc.) show the equivalent close, immediate "
-    "danger instead. No names, no text/logos/flags, no identifiable real "
-    "people's faces, no graphic violence or gore (no blood, no visible "
-    "impact/contact). "
+    "danger instead. Describe any vehicle as a plain, unbranded car with "
+    "blank bodywork and no visible manufacturer logo, badge or license "
+    "plate — never name or imply a real or invented car brand. No names, "
+    "no text/logos/flags/badges/signage of any kind anywhere in the scene, "
+    "no identifiable real people's faces, no graphic violence or gore (no "
+    "blood, no visible impact/contact). "
     'Return strict JSON: {"image_prompt": "..."}'
 )
 
@@ -1084,9 +1087,11 @@ def _illustration_prompt_en(title: str, content: str) -> str:
         return (
             "Realistic, dramatic digital illustration (painted/rendered art, "
             "not a real photo) of the following scene: " + translated.strip() +
-            ". No text, no logos, no flags, no real or imaginary identifiable "
+            ". No text, no logos, no brand names or badges, no flags, no "
+            "license plates, no signage, no real or imaginary identifiable "
             "human faces, no graphic violence, gore or blood, no visible "
-            "impact/contact between vehicle and person."
+            "impact/contact between vehicle and person. Any vehicle shown "
+            "must be a plain unbranded car with blank bodywork."
         )
     return _ILLUSTRATION_PROMPT + text
 
