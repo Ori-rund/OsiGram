@@ -2620,6 +2620,9 @@ function repGalleryNav(dir){
 }
 
 let currentReportId=null;
+// uuid מלא (מצב ישן/פנימי) מול short_id קצר (reports.short_id) — קישורי שיתוף
+// חדשים משתמשים בקצר, אבל קישורים ישנים עם uuid עדיין נתמכים.
+const UUID_RE=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 document.querySelector('#reportShareBtn').addEventListener('click',async()=>{
   if(!currentReportId)return;
   const url=location.origin+location.pathname+'?report='+encodeURIComponent(currentReportId);
@@ -2641,16 +2644,18 @@ async function openReport(id){
   reportModal.classList.add('open');
   document.querySelector('#reportClose').focus();
 
-  let r=latestReportRows.find(x=>String(x.id)===String(id));
+  const byShort=!UUID_RE.test(String(id));
+  let r=latestReportRows.find(x=>String(byShort?x.short_id:x.id)===String(id));
   if(!r){
-    const q=await sb.from('reports').select('*').eq('id',id).maybeSingle();
+    const q=await sb.from('reports').select('*').eq(byShort?'short_id':'id',id).maybeSingle();
     if(q.error||!q.data){shareBtn.style.display='none';body.innerHTML='<div class="empty" style="font-size:16px;font-weight:700">הדיווח לא נמצא❗</div>';return}
     r=q.data;
   }
+  currentReportId=r.short_id||r.id;
   // כל המקורות שדיווחו על האירוע — זה מה שהופך כרטיס לדיווח
   const srcRes=await sb.from('report_sources')
     .select('source_name,source_url,published_at,excerpt')
-    .eq('report_id',id).order('published_at',{ascending:true});
+    .eq('report_id',r.id).order('published_at',{ascending:true});
   const sources=srcRes.data||[];
 
   const ts=r.occurred_at||r.published_at||r.created_at;
