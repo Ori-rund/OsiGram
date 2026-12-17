@@ -920,9 +920,17 @@ def summarize_event(full_story: str) -> str | None:
     נקרא פעם אחת לאירוע, ברגע שהוא נסגר (store). הפרומפט קצר, והקלט מוגבל
     ל-2,500 התווים הראשונים — עלות של כאלף טוקנים לאירוע, בלי קשר לכמה
     עדכונים נוספו בדרך (בכוונה אין סיכום "חי" שמתעדכן אחרי כל דיווח).
+
+    הסף היה 80 תווים (מתחתיו "אין מה לסכם") — אבל דיווח ממקור בודד עם
+    כותרת קצרה (למשל 58 תווים, "תיעוד | חמוש יורה לעבר עובדי חברת
+    החשמל...") נתקע בלי תקציר לצמיתות, בדיוק כמו באג האילוסטרציה
+    ל-status=dismissed (ראה store.generate_illustrations_for_quiet_reports) —
+    summarize_quiet_reports מנסה שוב כל סבב ותמיד נכשל על אותו תנאי,
+    בלי שום לוג שמסביר למה. לפי בקשת אורי: סף נמוך בהרבה, רק למניעת
+    קריאת AI על טקסט ריק/כמעט ריק.
     """
     text = (full_story or "").strip()
-    if len(text) < 80:
+    if len(text) < 20:
         return None
     result = _call_ai(text, system_prompt=SUMMARY_SYSTEM_PROMPT, max_tokens=500, input_chars=2500)
     if not result:
