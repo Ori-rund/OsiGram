@@ -1890,6 +1890,15 @@ def screen(item: dict, use_ai: bool = True) -> tuple[bool, str, dict]:
             # הפסילה של ה-AI חייבת לגבור, אחרת ה-reason/summary שלו
             # (שנועד להסביר את הפסילה) הופך לתוכן הדיווח המוצג.
             promoted = False
+        if promoted and is_criminal_context(f"{verdict.get('reason', '')} {verdict.get('summary', '')}"):
+            # אותו וטו, למקרה שה-AI עצמו מסביר שזה פלילי/לא אירוע
+            # מתפרץ, גם כשהטקסט המקורי לא הכיל אחת מהמחרוזות הקבועות
+            # ב-is_criminal_context (ולכן hard_block לא תפס את זה
+            # קודם). דלף בפועל: "ירי" קידם ידיעה על ירי על רקע פלילי
+            # בסח'נין, וה-AI עצמו החזיר reason="רקע פלילי מוצהר, לא
+            # אירוע מתפרץ" עם relevant=false — אבל promoted גבר בכל
+            # זאת והדיווח עלה לאתר.
+            promoted = False
         if not promoted:
             return False, f"AI · {verdict.get('reason', 'לא רלוונטי')}", item
 

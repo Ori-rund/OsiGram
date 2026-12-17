@@ -80,7 +80,19 @@ _AHARONYEDIOT_BOILERPLATE_RE = [
 ]
 
 
+# טלגרם מוסיף לעיתים תווי בקרת כיווניות בלתי-נראים (RLM/LRM ודומיהם)
+# סביב שורות/סימני "|" — בלתי נראים בתצוגה, אבל לא נתפסים ע"י \s
+# ברגקס, ולכן שוברים את העוגן \s*$ של כל חוקי ה-boilerplate למעלה.
+# דלף בפועל: סיומת newsil ("לשליחת תיעוד מהשטח | לפרסום בערוץ...")
+# לא הוסרה כי RLM הופיע בין השורות, ודיווח פלילי (שהיה אמור להיחסם
+# ע"י is_criminal_context, ראה relevance.py) עלה לאתר עם הסיומת
+# המלאה. מוסרים תווי הבקרה *לפני* חוקי ה-boilerplate, לא רק בניקוי
+# הסופי (enrich.clean_text) — אחרת העוגן כבר נכשל עד שמגיעים לשם.
+_BIDI_CONTROL_RE = re.compile("[\u200b-\u200f\u202a-\u202e\u2066-\u2069\ufeff]")
+
+
 def _strip_source_boilerplate(text: str, handle: str | None) -> str:
+    text = _BIDI_CONTROL_RE.sub("", text)
     if handle == NEWSIL_HANDLE:
         for pattern in _NEWSIL_BOILERPLATE_RE:
             text = pattern.sub("", text).rstrip()
