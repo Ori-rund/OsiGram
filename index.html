@@ -281,9 +281,9 @@ body.light .request-table tr:hover td{background:#f2f7fc}
 /* תמיכה טכנית */
 .sup-thread{max-height:420px;overflow-y:auto;display:flex;flex-direction:column;gap:10px;padding:14px;margin-bottom:12px;border:1px solid var(--line);border-radius:10px;background:var(--panel2)}
 .sup-msg{max-width:78%;padding:9px 12px;border-radius:12px;font-size:13px;line-height:1.5;background:var(--panel);border:1px solid var(--line)}
-.sup-msg.mine{align-self:flex-start}
-.sup-msg.admin{align-self:flex-end;background:#163a2e;border-color:#1f5641}
-body.light .sup-msg.admin{background:#e3f6ec;border-color:#bfe6d2}
+.sup-msg.mine{align-self:flex-start;background:#163a2e;border-color:#1f5641}
+body.light .sup-msg.mine{background:#e3f6ec;border-color:#bfe6d2}
+.sup-msg.theirs{align-self:flex-end}
 .sup-msg time{display:block;margin-top:5px;font-size:10px;color:var(--muted)}
 .sup-msg .sup-media{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
 .sup-msg .sup-media img,.sup-msg .sup-media video{max-width:160px;max-height:160px;border-radius:8px;display:block}
@@ -2269,10 +2269,14 @@ function showSharedPanels(){
   document.querySelector('#healthPanel').classList.add('show');
   document.querySelector('#healthNav').classList.add('show');
   loadHealth();
-  document.querySelector('#supportNav').classList.add('show');
-  document.querySelector('#supportPanel').classList.add('show');
-  loadSupportMessages();
-  subscribeSupport();
+  // "תמיכה טכנית" (פתיחת פנייה) היא רק לצד המשתמש — מנהל רואה את
+  // כל הפניות תחת "פניות הקהל" ולא צריך גם את מסך הפנייה האישי.
+  if(!isAdminUser){
+    document.querySelector('#supportNav').classList.add('show');
+    document.querySelector('#supportPanel').classList.add('show');
+    loadSupportMessages();
+    subscribeSupport();
+  }
 }
 
 /* ─────────── תמיכה טכנית ─────────── */
@@ -2301,22 +2305,25 @@ async function resolveSupportMedia(media){
   }
   return out;
 }
-async function supportMsgHtml(m){
+async function supportMsgHtml(m,viewerRole){
   const mediaResolved=await resolveSupportMedia(m.media);
   const mediaHtml=mediaResolved.length?'<div class="sup-media">'+mediaResolved.map(x=>x.type==='video'
     ?'<video src="'+x.url+'" controls></video>'
     :'<img src="'+x.url+'" loading="lazy" onclick="openSupLightbox(this.src)">').join('')+'</div>':'';
   const body=m.body?'<div>'+escapeHtml(m.body).replace(/\n/g,'<br>')+'</div>':'';
-  // כשיש כמה מנהלים, חשוב לדעת מי ענה — אימייל המנהל נשמר בשורה בעת השליחה
+  // כשיש כמה מנהלים, חשוב לדעת מי ענה — השם נשמר בשורה בעת השליחה
   const whoHtml=m.sender==='admin'&&m.email?'<b class="sup-who">'+escapeHtml(m.email)+'</b>':'';
-  return '<div class="sup-msg '+(m.sender==='admin'?'admin':'mine')+'">'+whoHtml+body+mediaHtml+'<time>'+timeAgo(m.created_at)+'</time></div>';
+  // "ירוק" = ההודעות שהצד שצופה בשיחה שלח בעצמו — לא קבוע לפי sender,
+  // כי אותה שורה מוצגת גם במסך המשתמש וגם במסך המנהל.
+  const isMine=viewerRole==='admin'?m.sender==='admin':m.sender==='user';
+  return '<div class="sup-msg '+(isMine?'mine':'theirs')+'">'+whoHtml+body+mediaHtml+'<time>'+timeAgo(m.created_at)+'</time></div>';
 }
-async function renderSupportThread(target,rows){
+async function renderSupportThread(target,rows,viewerRole){
   const box=document.querySelector(target);
   if(!box)return;
   if(!rows.length){box.innerHTML='';box.style.display='none';return}
   box.style.display='';
-  const htmls=await Promise.all(rows.map(supportMsgHtml));
+  const htmls=await Promise.all(rows.map(m=>supportMsgHtml(m,viewerRole)));
   box.innerHTML=htmls.join('');
   box.scrollTop=box.scrollHeight;
 }
@@ -2325,7 +2332,7 @@ async function loadSupportMessages(){
   const uid=currentSession.user.id;
   const res=await sb.from('support_messages').select('*').eq('user_id',uid).order('created_at',{ascending:true});
   if(res.error){document.querySelector('#supportThread').innerHTML='<div class="empty">שגיאה בטעינת הפנייה</div>';return}
-  await renderSupportThread('#supportThread',res.data||[]);
+  await renderSupportThread('#supportThread',res.data||[],'user');
   // לא מסמנים "נקרא" כאן — זה נקרא גם בטעינת האתר לפני שהמשתמש בכלל
   // ראה את המסך. הסימון קורה רק כש-markSupportMessagesRead נקרא בפועל
   // (לחיצה על "תמיכה טכנית" בתפריט, או גלילה אליו).
@@ -2404,7 +2411,7 @@ async function selectSupportThread(userId,email){
   document.querySelector('#supportAdminCompose').style.display='';
   document.querySelector('#supportAdminDeleteBtn').style.display='';
   const res=await sb.from('support_messages').select('*').eq('user_id',userId).order('created_at',{ascending:true});
-  await renderSupportThread('#supportAdminThread',res.data||[]);
+  await renderSupportThread('#supportAdminThread',res.data||[],'admin');
   await sb.from('support_messages').update({read_by_admin:true}).eq('user_id',userId).eq('sender','user').eq('read_by_admin',false);
   loadSupportAdminThreads();
 }
