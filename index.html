@@ -306,6 +306,7 @@ body.light .sup-msg.mine{background:#e3f6ec;border-color:#bfe6d2}
 .sup-thread-item b{display:block;font-size:12.5px;margin-bottom:3px}
 .sup-thread-item .sup-preview{color:var(--muted);font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block}
 .sup-thread-item .sup-unread{display:inline-block;margin-right:6px;background:var(--amber);color:#1a1200;border-radius:999px;padding:1px 7px;font-size:10px;font-weight:700}
+.sup-status-pill{display:inline-block;margin-left:8px;border-radius:999px;padding:3px 9px;font-size:10px;font-weight:700;color:#06111f}
 @media(max-width:800px){.sup-admin-grid{grid-template-columns:1fr}}
 
 .promoted-chip{padding:4px 8px;border-radius:6px;background:#4a3a12;color:#ffd77a;font-size:10.5px;font-weight:bold;white-space:nowrap}
@@ -826,20 +827,28 @@ body.light .notify-msg.err{color:#8f6200}
 </div><div id="sourceList" class="empty">טוען מקורות...</div></section>
 <section class="card admin-panel" id="healthPanel"><div class="card-head"><h2>סטטיסטיקה</h2><button class="pill" id="allStatsBtn" style="display:none">לסטטיסטיקה המלאה</button><button class="pill" id="refreshHealth">רענון</button></div>
 <div id="healthBody" class="empty">טוען...</div></section>
-<section class="card admin-panel" id="supportPanel"><div class="card-head"><h2>תמיכה טכנית</h2><span id="supportStatusMsg"></span><button class="ghost-btn" id="supportDeleteBtn">מחיקת השיחה</button></div>
+<section class="card admin-panel" id="supportPanel"><div class="card-head"><h2>תמיכה טכנית</h2><span id="supportStatusMsg"></span></div>
+<div id="supportListView">
+<div class="sup-compose-row-attach" style="margin-bottom:10px"><button class="primary" id="supportNewThreadBtn">פנייה חדשה</button></div>
+<div id="supportThreadListUser" class="sup-thread-list empty">טוען פניות...</div>
+</div>
+<div id="supportThreadView" style="display:none">
+<div class="sup-compose-row" style="margin-bottom:10px"><button class="ghost-btn" id="supportBackBtn">→ חזרה לרשימת הפניות</button><span id="supportThreadStatus" class="sup-status-pill" style="background:var(--muted)"></span><button class="ghost-btn" id="supportCloseBtn">סגירת השיחה</button><button class="ghost-btn" id="supportDeleteBtn">מחיקת השיחה</button></div>
 <div id="supportThread" class="sup-thread"><div class="empty">טוען פנייה...</div></div>
-<div class="sup-compose">
+<div class="sup-compose" id="supportCompose">
 <textarea id="supportBody" rows="3" placeholder="כתבו כאן את הבעיה או השאלה שלכם..."></textarea>
 <div class="sup-compose-row sup-compose-row-attach"><label class="ghost-btn sup-file-btn" for="supportFile">📎 צירוף מדיה</label><input type="file" id="supportFile" accept="image/*,video/*" multiple hidden></div>
 <div class="sup-compose-row"><span id="supportFileNames" class="sup-file-names"></span><button class="primary" id="supportSendBtn">שליחה</button></div>
 <div id="supportMsg" class="add-msg"></div>
+</div>
+<div id="supportClosedNote" class="empty" style="display:none">השיחה הזו סגורה. פתחו פנייה חדשה אם עדיין צריך עזרה.</div>
 </div></section>
 <section class="card admin-panel" id="adminPanel"><div class="card-head"><h2>ניהול בקשות גישה</h2><span id="requestCount">טוען...</span><button class="pill" id="allRequestsBtn" style="display:none">כל הבקשות</button></div><div id="requestList" class="empty">טוען בקשות...</div></section>
 <section class="card admin-panel" id="supportAdminPanel"><div class="card-head"><h2>פניות הקהל</h2><span id="supportAdminCount">טוען...</span></div>
 <div class="sup-admin-grid">
 <div id="supportThreadList" class="sup-thread-list empty">טוען פניות...</div>
 <div class="sup-admin-selected">
-<div id="supportAdminDeleteBtns" style="display:none"><button class="ghost-btn" id="supportAdminDeleteMineBtn">מחיקה עבורי בלבד</button><button class="ghost-btn" id="supportAdminDeleteBothBtn">מחיקה גם עבור המשתמש</button></div>
+<div id="supportAdminDeleteBtns" style="display:none"><span id="supportAdminThreadStatus" class="sup-status-pill" style="background:var(--muted)"></span><button class="ghost-btn" id="supportAdminCloseBtn"></button><button class="ghost-btn" id="supportAdminDeleteMineBtn">מחיקה עבורי בלבד</button><button class="ghost-btn" id="supportAdminDeleteBothBtn">מחיקה גם עבור המשתמש</button></div>
 <div id="supportAdminThread" class="sup-thread"><div class="empty">בחרו פנייה מהרשימה</div></div>
 <div class="sup-compose" id="supportAdminCompose" style="display:none">
 <textarea id="supportAdminBody" rows="3" placeholder="כתבו תשובה..."></textarea>
@@ -1873,7 +1882,6 @@ document.querySelectorAll('.nav button[data-view]').forEach(b=>b.onclick=()=>{
   if(!el)return;
   el.scrollIntoView({behavior:'smooth',block:'start'});
   el.classList.add('nav-flash');setTimeout(()=>el.classList.remove('nav-flash'),1400);
-  if(b.dataset.view==='supportPanel')markSupportMessagesRead();
 });
 document.querySelector('#homeNav').onclick=()=>{closeMobileMenu();window.scrollTo({top:0,behavior:'smooth'})};
 // התפריט מסמן לבד איזה אזור על המסך
@@ -1889,7 +1897,6 @@ const navObserver=new IntersectionObserver(entries=>{
     // אותו חלק עליון של המסך ותמיד "נכנסת לתצוגה" ראשונה).
     if(e.target.id==='overview'&&window.scrollY<=10){markNavActive(document.querySelector('#homeNav'));return}
     markNavActive(document.querySelector('.nav button[data-view="'+e.target.id+'"]'));
-    if(e.target.id==='supportPanel')markSupportMessagesRead();
   });
 },{rootMargin:'-20% 0px -70% 0px'});
 ['overview','map','healthPanel','settingsPanel','sourcesAdmin','adminPanel','adminSettingsPanel','supportPanel','supportAdminPanel'].forEach(id=>{
@@ -2275,14 +2282,16 @@ function showSharedPanels(){
   if(!isAdminUser){
     document.querySelector('#supportNav').classList.add('show');
     document.querySelector('#supportPanel').classList.add('show');
-    loadSupportMessages();
+    loadSupportThreadList();
     subscribeSupport();
   }
 }
 
 /* ─────────── תמיכה טכנית ─────────── */
 const SUPPORT_BUCKET='support-media';
-let supportChannel=null, supportAdminChannel=null, supportAdminSelectedUser=null;
+let supportChannel=null, supportAdminChannel=null;
+let supportCurrentThreadId=null, supportCurrentThreadStatus=null;
+let supportAdminSelectedThread=null, supportAdminSelectedThreadStatus=null, supportAdminSelectedThreadUserId=null;
 
 // מעלה קבצים ל-storage תחת תיקיית בעל הפנייה (לא בהכרח המעלה —
 // כשמנהל עונה, התיקייה היא עדיין של המשתמש, כדי שה-RLS (שקוראת
@@ -2328,40 +2337,100 @@ async function renderSupportThread(target,rows,viewerRole){
   box.innerHTML=htmls.join('');
   box.scrollTop=box.scrollHeight;
 }
-async function loadSupportMessages(){
+function supportStatusPillHtml(status){
+  return status==='closed'?'<span class="sup-status-pill" style="background:var(--muted)">סגורה</span>':'<span class="sup-status-pill" style="background:var(--green)">פתוחה</span>';
+}
+
+/* --- צד המשתמש: רשימת פניות כמו רשימת צ'אטים + שיחה בודדת --- */
+function supportThreadListItemHtml(t){
+  return '<button type="button" class="sup-thread-item" data-thread="'+t.id+'">'
+    +supportStatusPillHtml(t.status)
+    +'<b>פנייה מ-'+new Date(t.created_at).toLocaleDateString('he-IL')+'</b>'
+    +'<span class="sup-preview">'+escapeHtml((t.lastBody||'[מדיה]').slice(0,60))+'</span></button>';
+}
+async function loadSupportThreadList(){
   if(!sb||!currentSession)return;
   const uid=currentSession.user.id;
-  // "מחיקת השיחה" אצל המשתמש היא מחיקה אצלו בלבד — לא מוחקת שורות
-  // בפועל, רק מסמנת זמן שממנו מציגים הודעות (ראה support_thread_clears).
-  const clearRes=await sb.from('support_thread_clears').select('cleared_at').eq('user_id',uid).eq('cleared_by','user').maybeSingle();
-  let q=sb.from('support_messages').select('*').eq('user_id',uid);
-  if(clearRes.data?.cleared_at)q=q.gt('created_at',clearRes.data.cleared_at);
-  const res=await q.order('created_at',{ascending:true});
-  if(res.error){document.querySelector('#supportThread').innerHTML='<div class="empty">שגיאה בטעינת הפנייה</div>';return}
+  const box=document.querySelector('#supportThreadListUser');
+  const res=await sb.from('support_threads').select('*').eq('user_id',uid).order('last_message_at',{ascending:false});
+  if(res.error){box.innerHTML='<div class="empty">שגיאה בטעינת פניות</div>';return}
+  const threads=res.data||[];
+  if(!threads.length){
+    box.innerHTML='<div class="empty">אין פניות עדיין — פתחו פנייה חדשה.</div>';
+  } else {
+    const msgsRes=await sb.from('support_messages').select('thread_id,body,media,created_at').eq('user_id',uid).order('created_at',{ascending:true});
+    const lastByThread={};
+    (msgsRes.data||[]).forEach(m=>{lastByThread[m.thread_id]=m});
+    threads.forEach(t=>{const last=lastByThread[t.id];t.lastBody=last?(last.body||(last.media?.length?'[מדיה]':'')):''});
+    box.innerHTML=threads.map(supportThreadListItemHtml).join('');
+    box.querySelectorAll('[data-thread]').forEach(btn=>btn.onclick=()=>openSupportThread(Number(btn.dataset.thread)));
+  }
+  const unreadRes=await sb.from('support_messages').select('*',{count:'exact',head:true}).eq('user_id',uid).eq('sender','admin').eq('read_by_user',false);
+  const badge=document.querySelector('#navSupportCount');
+  if(badge){const n=unreadRes.count||0;badge.textContent=n;badge.style.display=n?'':'none'}
+}
+function updateSupportThreadStatusUi(){
+  const closed=supportCurrentThreadStatus==='closed';
+  document.querySelector('#supportCompose').style.display=closed?'none':'';
+  document.querySelector('#supportClosedNote').style.display=closed?'':'none';
+  document.querySelector('#supportCloseBtn').style.display=closed?'none':'';
+  const statusEl=document.querySelector('#supportThreadStatus');
+  statusEl.textContent=closed?'סגורה':'פתוחה';
+  statusEl.style.background=closed?'var(--muted)':'var(--green)';
+}
+async function openSupportThread(threadId){
+  if(!sb||!currentSession)return;
+  supportCurrentThreadId=threadId;
+  document.querySelector('#supportListView').style.display='none';
+  document.querySelector('#supportThreadView').style.display='';
+  document.querySelector('#supportThread').innerHTML='<div class="empty">טוען...</div>';
+  const tRes=await sb.from('support_threads').select('*').eq('id',threadId).maybeSingle();
+  supportCurrentThreadStatus=tRes.data?.status||'open';
+  updateSupportThreadStatusUi();
+  const res=await sb.from('support_messages').select('*').eq('thread_id',threadId).order('created_at',{ascending:true});
   await renderSupportThread('#supportThread',res.data||[],'user');
-  // לא מסמנים "נקרא" כאן — זה נקרא גם בטעינת האתר לפני שהמשתמש בכלל
-  // ראה את המסך. הסימון קורה רק כש-markSupportMessagesRead נקרא בפועל
-  // (לחיצה על "תמיכה טכנית" בתפריט, או גלילה אליו).
-  const unread=(res.data||[]).filter(m=>m.sender==='admin'&&!m.read_by_user).length;
-  const badge=document.querySelector('#navSupportCount');
-  if(badge){badge.textContent=unread;badge.style.display=unread?'':'none'}
+  await sb.from('support_messages').update({read_by_user:true}).eq('thread_id',threadId).eq('sender','admin').eq('read_by_user',false);
 }
-async function markSupportMessagesRead(){
+function backToSupportList(){
+  supportCurrentThreadId=null;supportCurrentThreadStatus=null;
+  document.querySelector('#supportThreadView').style.display='none';
+  document.querySelector('#supportListView').style.display='';
+  loadSupportThreadList();
+}
+document.querySelector('#supportBackBtn').onclick=backToSupportList;
+document.querySelector('#supportNewThreadBtn').addEventListener('click',async()=>{
   if(!sb||!currentSession)return;
-  const uid=currentSession.user.id;
-  await sb.from('support_messages').update({read_by_user:true}).eq('user_id',uid).eq('sender','admin').eq('read_by_user',false);
-  const badge=document.querySelector('#navSupportCount');
-  if(badge)badge.style.display='none';
-}
+  const ins=await sb.from('support_threads').insert({user_id:currentSession.user.id}).select().single();
+  if(ins.error)return;
+  openSupportThread(ins.data.id);
+});
+document.querySelector('#supportCloseBtn').addEventListener('click',async()=>{
+  if(!sb||!supportCurrentThreadId)return;
+  if(!window.confirm('לסגור את השיחה? אפשר תמיד לפתוח פנייה חדשה.'))return;
+  await sb.from('support_threads').update({status:'closed',closed_at:new Date().toISOString()}).eq('id',supportCurrentThreadId);
+  supportCurrentThreadStatus='closed';
+  updateSupportThreadStatusUi();
+});
+document.querySelector('#supportDeleteBtn').addEventListener('click',async()=>{
+  if(!sb||!supportCurrentThreadId)return;
+  if(!window.confirm('למחוק את השיחה הזו אצלך? התמיכה עדיין תראה את ההיסטוריה.'))return;
+  await sb.from('support_threads').update({hidden_for_user:true}).eq('id',supportCurrentThreadId);
+  backToSupportList();
+});
 function subscribeSupport(){
   if(!sb||supportChannel||!currentSession)return;
   const uid=currentSession.user.id;
   supportChannel=sb.channel('support-live-'+uid)
-    .on('postgres_changes',{event:'*',schema:'public',table:'support_messages',filter:'user_id=eq.'+uid},()=>loadSupportMessages())
+    .on('postgres_changes',{event:'*',schema:'public',table:'support_messages',filter:'user_id=eq.'+uid},()=>{
+      if(supportCurrentThreadId)openSupportThread(supportCurrentThreadId);else loadSupportThreadList();
+    })
+    .on('postgres_changes',{event:'*',schema:'public',table:'support_threads',filter:'user_id=eq.'+uid},()=>{
+      if(!supportCurrentThreadId)loadSupportThreadList();
+    })
     .subscribe();
 }
 document.querySelector('#supportSendBtn').addEventListener('click',async()=>{
-  if(!sb||!currentSession)return;
+  if(!sb||!currentSession||!supportCurrentThreadId||supportCurrentThreadStatus==='closed')return;
   const msgEl=document.querySelector('#supportMsg');
   const bodyEl=document.querySelector('#supportBody');
   const fileEl=document.querySelector('#supportFile');
@@ -2371,63 +2440,71 @@ document.querySelector('#supportSendBtn').addEventListener('click',async()=>{
   const btn=document.querySelector('#supportSendBtn');
   btn.disabled=true;msgEl.textContent='שולח...';
   const media=await uploadSupportFiles(files,currentSession.user.id);
-  const ins=await sb.from('support_messages').insert({user_id:currentSession.user.id,email:currentSession.user.email,sender:'user',body,media});
+  const ins=await sb.from('support_messages').insert({user_id:currentSession.user.id,thread_id:supportCurrentThreadId,email:currentSession.user.email,sender:'user',body,media});
   btn.disabled=false;
   if(ins.error){msgEl.textContent='שליחה נכשלה, נסו שוב';return}
+  // הודעה חדשה מהמשתמש מחזירה את הפנייה לרשימת "פניות הקהל" של המנהל
+  // גם אם הוא הסתיר אותה אצלו קודם.
+  await sb.from('support_threads').update({last_message_at:new Date().toISOString(),hidden_for_admin:false}).eq('id',supportCurrentThreadId);
   bodyEl.value='';fileEl.value='';document.querySelector('#supportFileNames').textContent='';
   msgEl.textContent='נשלח ✓';setTimeout(()=>{msgEl.textContent=''},2500);
-  loadSupportMessages();
+  openSupportThread(supportCurrentThreadId);
 });
 document.querySelector('#supportFile').addEventListener('change',e=>{
   document.querySelector('#supportFileNames').textContent=Array.from(e.target.files||[]).map(f=>f.name).join(', ');
 });
-document.querySelector('#supportDeleteBtn').addEventListener('click',async()=>{
-  if(!sb||!currentSession)return;
-  if(!window.confirm('למחוק את השיחה אצלך? ההודעות יימחקו רק אצלך — התמיכה עדיין תראה את ההיסטוריה.'))return;
-  await sb.from('support_thread_clears').upsert({user_id:currentSession.user.id,cleared_by:'user',cleared_at:new Date().toISOString()});
-  loadSupportMessages();
-});
 
-/* תמיכה טכנית — צד מנהל: "פניות הקהל" */
+/* --- צד המנהל: "פניות הקהל" --- */
 function supportThreadItemHtml(t){
-  return '<button type="button" class="sup-thread-item'+(t.user_id===supportAdminSelectedUser?' active':'')+'" data-user="'+t.user_id+'" data-email="'+escapeHtml(t.email||'')+'">'
+  return '<button type="button" class="sup-thread-item'+(t.id===supportAdminSelectedThread?' active':'')+'" data-thread="'+t.id+'">'
     +(t.unread?'<span class="sup-unread">'+t.unread+'</span>':'')
+    +supportStatusPillHtml(t.status)
     +'<b>'+escapeHtml(t.email||'משתמש')+'</b>'
     +'<span class="sup-preview">'+escapeHtml((t.lastBody||'[מדיה]').slice(0,60))+'</span></button>';
 }
 async function loadSupportAdminThreads(){
   if(!sb||!isAdminUser)return;
-  const res=await sb.from('support_messages').select('user_id,email,sender,body,media,created_at,read_by_admin').order('created_at',{ascending:true});
   const box=document.querySelector('#supportThreadList');
-  if(res.error){box.innerHTML='<div class="empty">שגיאה בטעינת פניות</div>';return}
-  // "מחיקה עבורי בלבד" של מנהל מסתירה את הפנייה מהרשימה שלו עד
-  // שתגיע הודעה חדשה — לא מוחקת כלום בפועל אצל המשתמש.
-  const clearsRes=await sb.from('support_thread_clears').select('user_id,cleared_at').eq('cleared_by','admin');
-  const clearedAt={};
-  (clearsRes.data||[]).forEach(c=>{clearedAt[c.user_id]=c.cleared_at});
-  const byUser={};
-  (res.data||[]).forEach(m=>{
-    if(clearedAt[m.user_id]&&new Date(m.created_at)<=new Date(clearedAt[m.user_id]))return;
-    const t=byUser[m.user_id]||(byUser[m.user_id]={user_id:m.user_id,email:m.email,unread:0,lastBody:'',lastAt:m.created_at});
-    t.email=m.email||t.email;t.lastBody=m.body||(m.media?.length?'[מדיה]':'');t.lastAt=m.created_at;
-    if(m.sender==='user'&&!m.read_by_admin)t.unread++;
+  const threadsRes=await sb.from('support_threads').select('*').order('last_message_at',{ascending:false});
+  if(threadsRes.error){box.innerHTML='<div class="empty">שגיאה בטעינת פניות</div>';return}
+  const threads=(threadsRes.data||[]).filter(t=>!t.hidden_for_admin);
+  if(!threads.length){
+    document.querySelector('#supportAdminCount').textContent='0 פניות';
+    box.innerHTML='<div class="empty">אין פניות עדיין</div>';
+    return;
+  }
+  const msgsRes=await sb.from('support_messages').select('thread_id,email,sender,body,media,read_by_admin').order('created_at',{ascending:true});
+  const infoByThread={};
+  threads.forEach(t=>{infoByThread[t.id]={...t,unread:0,lastBody:''}});
+  (msgsRes.data||[]).forEach(m=>{
+    const info=infoByThread[m.thread_id];
+    if(!info)return;
+    if(m.sender==='user'&&m.email)info.email=m.email;
+    info.lastBody=m.body||(m.media?.length?'[מדיה]':'')||info.lastBody;
+    if(m.sender==='user'&&!m.read_by_admin)info.unread++;
   });
-  const rows=Object.values(byUser).sort((a,b)=>new Date(b.lastAt)-new Date(a.lastAt));
+  const rows=Object.values(infoByThread).sort((a,b)=>new Date(b.last_message_at)-new Date(a.last_message_at));
   document.querySelector('#supportAdminCount').textContent=rows.length+' פניות';
-  box.innerHTML=rows.length?rows.map(supportThreadItemHtml).join(''):'<div class="empty">אין פניות עדיין</div>';
-  box.querySelectorAll('[data-user]').forEach(btn=>btn.onclick=()=>selectSupportThread(btn.dataset.user,btn.dataset.email));
+  box.innerHTML=rows.map(supportThreadItemHtml).join('');
+  box.querySelectorAll('[data-thread]').forEach(btn=>btn.onclick=()=>selectSupportThread(Number(btn.dataset.thread)));
 }
-async function selectSupportThread(userId,email){
-  supportAdminSelectedUser=userId;
-  document.querySelectorAll('#supportThreadList .sup-thread-item').forEach(x=>x.classList.toggle('active',x.dataset.user===userId));
-  document.querySelector('#supportAdminCompose').style.display='';
+async function selectSupportThread(threadId){
+  supportAdminSelectedThread=threadId;
+  document.querySelectorAll('#supportThreadList .sup-thread-item').forEach(x=>x.classList.toggle('active',Number(x.dataset.thread)===threadId));
   document.querySelector('#supportAdminDeleteBtns').style.display='';
-  const clearRes=await sb.from('support_thread_clears').select('cleared_at').eq('user_id',userId).eq('cleared_by','admin').maybeSingle();
-  let q=sb.from('support_messages').select('*').eq('user_id',userId);
-  if(clearRes.data?.cleared_at)q=q.gt('created_at',clearRes.data.cleared_at);
-  const res=await q.order('created_at',{ascending:true});
+  const tRes=await sb.from('support_threads').select('*').eq('id',threadId).maybeSingle();
+  const thread=tRes.data;
+  supportAdminSelectedThreadStatus=thread?.status||'open';
+  supportAdminSelectedThreadUserId=thread?.user_id||null;
+  const closed=supportAdminSelectedThreadStatus==='closed';
+  document.querySelector('#supportAdminCompose').style.display=closed?'none':'';
+  document.querySelector('#supportAdminCloseBtn').textContent=closed?'פתיחה מחדש':'סגירת הפנייה';
+  const statusEl=document.querySelector('#supportAdminThreadStatus');
+  statusEl.textContent=closed?'סגורה':'פתוחה';
+  statusEl.style.background=closed?'var(--muted)':'var(--green)';
+  const res=await sb.from('support_messages').select('*').eq('thread_id',threadId).order('created_at',{ascending:true});
   await renderSupportThread('#supportAdminThread',res.data||[],'admin');
-  await sb.from('support_messages').update({read_by_admin:true}).eq('user_id',userId).eq('sender','user').eq('read_by_admin',false);
+  await sb.from('support_messages').update({read_by_admin:true}).eq('thread_id',threadId).eq('sender','user').eq('read_by_admin',false);
   loadSupportAdminThreads();
 }
 function subscribeSupportAdmin(){
@@ -2435,12 +2512,16 @@ function subscribeSupportAdmin(){
   supportAdminChannel=sb.channel('support-admin-live')
     .on('postgres_changes',{event:'*',schema:'public',table:'support_messages'},payload=>{
       loadSupportAdminThreads();
-      if(payload.new&&payload.new.user_id===supportAdminSelectedUser)selectSupportThread(supportAdminSelectedUser,payload.new.email);
+      const tid=payload.new?.thread_id??payload.old?.thread_id;
+      if(tid&&tid===supportAdminSelectedThread)selectSupportThread(supportAdminSelectedThread);
+    })
+    .on('postgres_changes',{event:'*',schema:'public',table:'support_threads'},()=>{
+      if(!supportAdminSelectedThread)loadSupportAdminThreads();
     })
     .subscribe();
 }
 document.querySelector('#supportAdminSendBtn').addEventListener('click',async()=>{
-  if(!sb||!supportAdminSelectedUser)return;
+  if(!sb||!supportAdminSelectedThread||supportAdminSelectedThreadStatus==='closed')return;
   const msgEl=document.querySelector('#supportAdminMsg');
   const bodyEl=document.querySelector('#supportAdminBody');
   const fileEl=document.querySelector('#supportAdminFile');
@@ -2449,34 +2530,42 @@ document.querySelector('#supportAdminSendBtn').addEventListener('click',async()=
   if(!body&&!files.length){msgEl.textContent='כתבו תשובה או צרפו מדיה';return}
   const btn=document.querySelector('#supportAdminSendBtn');
   btn.disabled=true;msgEl.textContent='שולח...';
-  const media=await uploadSupportFiles(files,supportAdminSelectedUser);
-  const ins=await sb.from('support_messages').insert({user_id:supportAdminSelectedUser,sender:'admin',body,media,read_by_admin:true,email:getDisplayName(currentSession.user)});
+  const media=await uploadSupportFiles(files,supportAdminSelectedThreadUserId);
+  const ins=await sb.from('support_messages').insert({user_id:supportAdminSelectedThreadUserId,thread_id:supportAdminSelectedThread,sender:'admin',body,media,read_by_admin:true,email:getDisplayName(currentSession.user)});
   btn.disabled=false;
   if(ins.error){msgEl.textContent='שליחה נכשלה, נסו שוב';return}
+  // תשובת מנהל מחזירה את הפנייה לתצוגה אצל המשתמש גם אם הוא מחק אותה אצלו קודם.
+  await sb.from('support_threads').update({last_message_at:new Date().toISOString(),hidden_for_user:false}).eq('id',supportAdminSelectedThread);
   bodyEl.value='';fileEl.value='';document.querySelector('#supportAdminFileNames').textContent='';
   msgEl.textContent='נשלח ✓';setTimeout(()=>{msgEl.textContent=''},2500);
-  selectSupportThread(supportAdminSelectedUser);
+  selectSupportThread(supportAdminSelectedThread);
 });
 document.querySelector('#supportAdminFile').addEventListener('change',e=>{
   document.querySelector('#supportAdminFileNames').textContent=Array.from(e.target.files||[]).map(f=>f.name).join(', ');
 });
+document.querySelector('#supportAdminCloseBtn').addEventListener('click',async()=>{
+  if(!sb||!supportAdminSelectedThread)return;
+  const closing=supportAdminSelectedThreadStatus!=='closed';
+  await sb.from('support_threads').update(closing?{status:'closed',closed_at:new Date().toISOString()}:{status:'open',closed_at:null}).eq('id',supportAdminSelectedThread);
+  selectSupportThread(supportAdminSelectedThread);
+});
 function closeSupportAdminThreadView(){
-  supportAdminSelectedUser=null;
+  supportAdminSelectedThread=null;supportAdminSelectedThreadStatus=null;supportAdminSelectedThreadUserId=null;
   document.querySelector('#supportAdminCompose').style.display='none';
   document.querySelector('#supportAdminDeleteBtns').style.display='none';
   document.querySelector('#supportAdminThread').innerHTML='<div class="empty">בחרו פנייה מהרשימה</div>';
   loadSupportAdminThreads();
 }
 document.querySelector('#supportAdminDeleteMineBtn').addEventListener('click',async()=>{
-  if(!sb||!supportAdminSelectedUser)return;
-  if(!window.confirm('להסתיר את הפנייה הזו אצלך בלבד? היא תחזור לרשימה אם יגיע עדכון חדש מהמשתמש.'))return;
-  await sb.from('support_thread_clears').upsert({user_id:supportAdminSelectedUser,cleared_by:'admin',cleared_at:new Date().toISOString()});
+  if(!sb||!supportAdminSelectedThread)return;
+  if(!window.confirm('להסתיר את הפנייה הזו אצלך בלבד? היא תחזור לרשימה אם יגיע עדכון חדש.'))return;
+  await sb.from('support_threads').update({hidden_for_admin:true}).eq('id',supportAdminSelectedThread);
   closeSupportAdminThreadView();
 });
 document.querySelector('#supportAdminDeleteBothBtn').addEventListener('click',async()=>{
-  if(!sb||!supportAdminSelectedUser)return;
-  if(!window.confirm('למחוק את כל השיחה גם אצל המשתמש? לא ניתן לשחזר.'))return;
-  await sb.from('support_messages').delete().eq('user_id',supportAdminSelectedUser);
+  if(!sb||!supportAdminSelectedThread)return;
+  if(!window.confirm('למחוק את השיחה הזו גם אצל המשתמש? לא ניתן לשחזר.'))return;
+  await sb.from('support_threads').delete().eq('id',supportAdminSelectedThread);
   closeSupportAdminThreadView();
 });
 
