@@ -27,7 +27,14 @@ body:not(.light) .leaflet-bar a:hover{background:rgba(255,255,255,.14)!important
 .alert-marker.marker-drop{animation:markerDrop .6s cubic-bezier(.34,1.56,.64,1) both,alertPulse 1.8s .6s infinite}
 @keyframes markerDrop{0%{transform:translateY(-22px) scale(.3);opacity:0}60%{transform:translateY(3px) scale(1.15);opacity:1}100%{transform:translateY(0) scale(1);opacity:1}}.alert-marker.med{background:#f0ae45;box-shadow:0 0 0 7px #f0ae4555,0 0 22px #f0ae45}.alert-marker.low{background:#5acb98;box-shadow:0 0 0 7px #5acb9855,0 0 22px #5acb98}@keyframes alertPulse{50%{transform:scale(1.2);opacity:.7}}.map svg{position:absolute;inset:0;width:100%;height:100%;opacity:.9}.marker{position:absolute;transform:translate(-50%,-50%);width:18px;height:18px;border:3px solid #fff;border-radius:50%;box-shadow:0 0 0 7px #ff7b8840,0 0 22px #ff7b88;animation:pulse 2s infinite}.marker.green{background:var(--green);box-shadow:0 0 0 7px #6fe0a533,0 0 22px #6fe0a5}.marker.red{background:var(--red)}.marker.amber{background:var(--amber);box-shadow:0 0 0 7px #f7bf6233,0 0 22px #f7bf62}.map-label{position:absolute;background:#081525dd;border:1px solid #365170;padding:7px 10px;border-radius:8px;font-size:11px;transform:translate(12px,-12px);white-space:nowrap}.legend{position:absolute;bottom:13px;right:14px;display:flex;gap:12px;background:#081525dd;border:1px solid var(--line);padding:8px 10px;border-radius:8px;font-size:10px;color:var(--muted)}.legend i{display:inline-block;width:7px;height:7px;border-radius:50%;margin-left:4px}.feed{min-height:405px}.filters{display:flex;gap:8px;padding:13px 18px;border-bottom:1px solid var(--line)}.filters input{min-width:0;flex:1;background:#091728;border:1px solid var(--line);border-radius:8px;color:#fff;padding:8px 10px;font-size:12px}.filters select{background:#091728;border:1px solid var(--line);color:#c7d6e8;border-radius:8px;padding:7px;font-size:12px}.item{padding:14px 18px;border-bottom:1px solid #18304a;position:relative}.item:last-child{border:0}
 .item.item-new{animation:itemArrive 2.2s ease-out}
-@keyframes itemArrive{0%{background-color:rgba(88,210,218,.25)}100%{background-color:transparent}}.item h3{font-size:13px;margin:0 0 6px;line-height:1.5}.item p{font-size:12px;color:#b2c1d2;line-height:1.6;margin:0 0 9px;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden}.meta{display:flex;gap:10px;align-items:center;color:#7189a5;font-size:10px}.tag{padding:3px 7px;border-radius:5px;background:#18304a;color:#91b9d8}.severity{margin-right:auto}.sev-high{color:var(--red)}.sev-med{color:var(--amber)}.sev-low{color:var(--green)}.bottom{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin-top:18px}.source-row{display:flex;align-items:center;transition:background .2s;gap:11px;padding:13px 18px;border-bottom:1px solid #18304a}.source-row.inactive{background:#05070b;color:#d5d9df;opacity:.72}.source-row.inactive .status{color:#fff;background:#000;padding:4px 7px;border-radius:5px}.report-actions{display:flex;flex-wrap:wrap;gap:5px;margin-right:0;flex-basis:100%}.report-actions button{border:0;border-radius:5px;padding:4px 7px;font-size:10px}.source-edit{border:1px solid var(--line);background:transparent;color:var(--muted);border-radius:7px;padding:5px 8px;font-size:10px;margin-right:8px}.source-edit:hover{color:var(--text);border-color:var(--cyan)}.source-row:last-child{border:0}.source-icon{width:30px;height:30px;border-radius:8px;display:grid;place-items:center;font-weight:bold;background:#1f4061;color:#b8e7ff}.source-row b{font-size:12px}.source-row small{display:block;color:var(--muted);font-size:10px;margin-top:4px}.status{margin-right:auto;font-size:11px;color:var(--green)}.status.warn{color:var(--amber)}.feature{padding:16px 18px;display:flex;gap:13px;border-bottom:1px solid #18304a}.feature:last-child{border:0}.feature-icon{font-size:20px}.feature h3{margin:0 0 5px;font-size:13px}.feature p{margin:0;color:var(--muted);font-size:11px;line-height:1.5}.all-reports-modal{display:none;position:fixed;inset:0;background:#020914c7;z-index:200;padding:28px}.all-reports-modal.open{display:block}.all-reports-box{height:100%;max-width:980px;margin:auto;background:var(--panel);border:1px solid var(--line);border-radius:16px;box-shadow:var(--shadow);overflow:hidden}.all-reports-head{display:flex;align-items:center;justify-content:space-between;padding:18px 22px;border-bottom:1px solid var(--line)}.all-reports-head h2{margin:0;font-size:18px}.all-reports-tools{display:flex;gap:8px;padding:14px 22px;border-bottom:1px solid var(--line)}.all-reports-tools input{flex:1;background:var(--bg);border:1px solid var(--line);border-radius:8px;color:var(--text);padding:10px}.adv-search-tools{flex-wrap:wrap}.adv-search-tools input,.adv-search-tools select{flex:1;min-width:130px;background:var(--bg);border:1px solid var(--line);border-radius:8px;color:var(--text);padding:10px;font-size:12px}.adv-search-tools input[type=date]{min-width:140px}.all-reports-list{height:calc(100% - 122px);overflow:auto}.all-reports-list .item{padding:16px 22px}.admin-panel{display:none;margin-top:18px}.admin-panel.show{display:block}.chart-cap{padding:14px 18px 4px;font-size:11px;color:var(--muted)}
+@keyframes itemArrive{0%{background-color:rgba(88,210,218,.25)}100%{background-color:transparent}}.item h3{font-size:13px;margin:0 0 6px;line-height:1.5}.item p{font-size:12px;color:#b2c1d2;line-height:1.6;margin:0 0 9px;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden}.meta{display:flex;gap:10px;align-items:center;color:#7189a5;font-size:10px}.tag{padding:3px 7px;border-radius:5px;background:#18304a;color:#91b9d8}.severity{margin-right:auto}.sev-high{color:var(--red)}.sev-med{color:var(--amber)}.sev-low{color:var(--green)}.bottom{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin-top:18px}.source-row{display:flex;align-items:center;transition:background .2s;gap:11px;padding:13px 18px;border-bottom:1px solid #18304a}.source-row.inactive{background:#05070b;color:#d5d9df;opacity:.72}.source-row.inactive .status{color:#fff;background:#000;padding:4px 7px;border-radius:5px}.report-actions{display:flex;flex-wrap:wrap;gap:5px;margin-right:0;flex-basis:100%}.report-actions button{border:0;border-radius:5px;padding:4px 7px;font-size:10px}.source-edit{border:1px solid var(--line);background:transparent;color:var(--muted);border-radius:7px;padding:5px 8px;font-size:10px;margin-right:8px}.source-edit:hover{color:var(--text);border-color:var(--cyan)}.source-row:last-child{border:0}.source-icon{width:30px;height:30px;border-radius:8px;display:grid;place-items:center;font-weight:bold;background:#1f4061;color:#b8e7ff}.source-row b{font-size:12px}.source-row small{display:block;color:var(--muted);font-size:10px;margin-top:4px}.status{margin-right:auto;font-size:11px;color:var(--green)}.status.warn{color:var(--amber)}.feature{padding:16px 18px;display:flex;gap:13px;border-bottom:1px solid #18304a}.feature:last-child{border:0}.feature-icon{font-size:20px}.feature h3{margin:0 0 5px;font-size:13px}.feature p{margin:0;color:var(--muted);font-size:11px;line-height:1.5}.all-reports-modal{display:none;position:fixed;inset:0;background:#020914c7;z-index:200;padding:28px}.all-reports-modal.open{display:block}.all-reports-box{height:100%;max-width:980px;margin:auto;background:var(--panel);border:1px solid var(--line);border-radius:16px;box-shadow:var(--shadow);overflow:hidden}.all-reports-head{display:flex;align-items:center;justify-content:space-between;padding:18px 22px;border-bottom:1px solid var(--line)}.all-reports-head h2{margin:0;font-size:18px}.all-reports-tools{display:flex;gap:8px;padding:14px 22px;border-bottom:1px solid var(--line)}.all-reports-tools input{flex:1;background:var(--bg);border:1px solid var(--line);border-radius:8px;color:var(--text);padding:10px}.adv-search-tools{flex-wrap:wrap}.adv-search-tools input,.adv-search-tools select{flex:1;min-width:130px;background:var(--bg);border:1px solid var(--line);border-radius:8px;color:var(--text);padding:10px;font-size:12px}.adv-search-tools input[type=date]{min-width:140px}
+/* input[type=date] ריק תמיד מציג dd.mm.yyyy של הדפדפן (אין placeholder אמיתי לשדה תאריך) —
+   שכבת טקסט "בחירת תאריך" מעל השדה, מוסתרת כשיש ערך או כשהשדה בפוקוס */
+.date-field{position:relative;flex:1;min-width:140px}
+.date-field input[type=date]{width:100%;min-width:0}
+.date-field-ph{position:absolute;inset:0;display:flex;align-items:center;padding:0 12px;
+  color:var(--muted);font-size:12px;pointer-events:none;background:var(--bg);border-radius:8px}
+.date-field-ph.hidden{display:none}.all-reports-list{height:calc(100% - 122px);overflow:auto}.all-reports-list .item{padding:16px 22px}.admin-panel{display:none;margin-top:18px}.admin-panel.show{display:block}.chart-cap{padding:14px 18px 4px;font-size:11px;color:var(--muted)}
 .stat-chart{padding:2px 0 8px}
 .chart-row{display:flex;align-items:center;gap:12px;padding:8px 18px}
 .chart-row:hover{background:#0e1f33}
@@ -517,18 +524,19 @@ body.light .src-when{color:#4a6b8a}
   .top{display:flex;flex-direction:column;gap:12px;margin-bottom:16px}
   .top-actions{display:grid;grid-template-columns:auto auto auto 1fr auto;
     gap:8px;align-items:center;width:100%;margin:0;flex-wrap:nowrap}
-  /* שורה שנייה: כפתור החשבון על פני כל הרוחב. שורה שלישית: מחוון חי
-     מימין, יציאה משמאל. קודם כל אחד מהם תפס שורה משלו ודחף את
-     הדיווחים אל מתחת לקיפול. */
-  .top-actions #login{grid-column:1/-1;order:6;font-size:12px;padding:11px 13px;
-    white-space:nowrap;overflow:hidden;text-overflow:ellipsis;justify-self:start;max-width:none}
-  .top-actions .live{grid-column:1/5;order:7;width:auto;margin:0;font-size:11px}
-  .top-actions #logout{grid-column:5;order:7;justify-self:end;font-size:12px;padding:10px 14px}
-  .top-actions #mobileMenuToggle{order:1}
-  .top-actions #themeToggle{order:2}
-  .top-actions #advSearchBtn{order:3}
-  .top-actions .live-clock{order:4;grid-column:5;justify-self:end;font-size:15px;
+  /* מיקום מפורש (grid-row+grid-column) לכל פריט, לא order+auto-placement —
+     כך שהשעון תמיד בטור 5 (משמאל ב-RTL) בלי תלות באלגוריתם המיקום
+     האוטומטי של הדפדפן. שורה 2: כפתור החשבון על פני כל הרוחב.
+     שורה 3: מחוון חי מימין, יציאה משמאל. */
+  .top-actions #mobileMenuToggle{grid-row:1;grid-column:1}
+  .top-actions #themeToggle{grid-row:1;grid-column:2}
+  .top-actions #advSearchBtn{grid-row:1;grid-column:3}
+  .top-actions .live-clock{grid-row:1;grid-column:5;justify-self:end;font-size:15px;
     min-width:0;padding:9px 12px}
+  .top-actions #login{grid-row:2;grid-column:1/-1;font-size:12px;padding:11px 13px;
+    white-space:nowrap;overflow:hidden;text-overflow:ellipsis;justify-self:start;max-width:none}
+  .top-actions .live{grid-row:3;grid-column:1/5;width:auto;margin:0;font-size:11px}
+  .top-actions #logout{grid-row:3;grid-column:5;justify-self:end;font-size:12px;padding:10px 14px}
   /* המייל כבר מופיע בחשבון שבמגירה — כאן הוא רק גוזל שורה */
   .top-actions .user-email{display:none!important}
   .side-foot .tg-status{width:100%;justify-content:center;font-size:11.5px;padding:8px 10px;margin-bottom:10px}
@@ -582,7 +590,12 @@ body.light .src-when{color:#4a6b8a}
 .rep-gallery{position:relative;margin:0 0 16px;border-radius:12px;overflow:hidden;border:1px solid var(--line);background:#000}
 .rg-track{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;-ms-overflow-style:none}
 .rg-track::-webkit-scrollbar{display:none}
-.rg-item{flex:0 0 100%;scroll-snap-align:start;height:300px;display:flex;align-items:center;justify-content:center}
+.rg-item{position:relative;flex:0 0 100%;scroll-snap-align:start;height:300px;display:flex;align-items:center;justify-content:center}
+.ai-media-wrap{position:relative;margin:0 0 16px;border-radius:12px;overflow:hidden}
+.ai-media-wrap .rep-media{margin:0}
+.ai-illustration-badge{position:absolute;inset:auto 0 0 0;background:linear-gradient(0deg,#000c,transparent);
+  color:#ffd77a;font-size:12px;font-weight:800;text-align:center;padding:16px 10px 9px;
+  pointer-events:none;letter-spacing:.2px;text-shadow:0 1px 3px #000}
 .rg-item img,.rg-item video{width:100%;height:100%;object-fit:contain}
 .video-wrap{position:relative;display:inline-block;max-width:100%}
 .video-wrap video{display:block}
@@ -784,9 +797,11 @@ body.light .clock-card .live-date{color:#6a55c9}
 /* ── דסקטופ: בלי סטטוסים כפולים למעלה (נשארו בסרגל הצד), במקומם שעה ותאריך ── */
 @media(min-width:1001px){
   #telegramStatusTop,#aiStatusTop{display:none!important}
-  .top-account{display:contents}
+  .top-account,.top-account-row{display:contents}
+  .top-account #themeToggle{order:3}
+  .top-account #advSearchBtn{order:4}
   .top-account .clock-card{order:5}
-  .top-account .top-account-row{order:6}
+  .top-account #login,.top-account #logout{order:6}
 }
 /* ── OsiGram: ריצת לטינית מבודדת, בלי ריווח אותיות שמנתק את ה-O ── */
 .osi{unicode-bidi:isolate;direction:ltr;letter-spacing:0!important;word-spacing:0;font-kerning:normal;font-variant-ligatures:none;white-space:nowrap;font-family:"Segoe UI",system-ui,-apple-system,Roboto,Arial,sans-serif;text-rendering:geometricPrecision;-webkit-font-smoothing:antialiased;font-feature-settings:"kern" 1}
@@ -885,7 +900,7 @@ body.light .notify-msg.err{color:#8f6200}
 <div class="adm-note">כל המשתמשים הקיימים נשארים משתמשים רגילים. רק מי שתבחר יהפוך למנהל, ואפשר להסיר אותו בכל רגע.</div></div></section>
 <footer class="site-footer"><span class="foot-brand"><bdi class="osi">OsiGram</bdi> · איסוף אוטומטי ממקורות גלויים</span><nav class="foot-links" aria-label="מידע משפטי"><button class="footer-pill" id="openPrivacy">מדיניות פרטיות</button><button class="footer-pill" id="openA11y">הצהרת נגישות</button><button class="footer-pill" id="openTerms">תנאי שימוש</button></nav><span class="foot-note">הדיווחים מוצגים כלשונם במקור ואינם מאומתים מבצעית</span></footer>
 </main></div>
-<div class="all-reports-modal" id="advSearchModal"><div class="all-reports-box"><div class="all-reports-head"><h2>חיפוש מתקדם</h2><button class="close-btn" id="closeAdvSearch">✕ סגירה</button></div><div class="all-reports-tools adv-search-tools"><input id="advSearchSource" list="advSourceDatalist" placeholder="שם ערוץ..." autocomplete="off"/><datalist id="advSourceDatalist"></datalist><input id="advSearchText" placeholder="חיפוש חופשי..."/><input id="advSearchDate" type="date" aria-label="בחירת תאריך" placeholder="בחירת תאריך"/><input id="advSearchLocation" placeholder="מיקום..."/><button class="pill" id="advSearchClear" type="button">איפוס</button></div><div class="all-reports-list" id="advSearchList"></div></div></div><div class="all-reports-modal" id="allReportsModal"><div class="all-reports-box"><div class="all-reports-head"><h2>כל הדיווחים</h2><button class="close-btn" id="closeAllReports">✕ סגירה</button></div><div class="all-reports-tools"><input id="allReportsSearch" placeholder="חיפוש בכל הדיווחים..."/></div><div class="all-reports-list" id="allReportsList"></div></div></div><div class="all-reports-modal" id="allUsersModal"><div class="all-reports-box"><div class="all-reports-head"><h2>כל המשתמשים</h2><button class="close-btn" id="closeAllUsers">✕ סגירה</button></div><div class="all-reports-tools"><input id="allUsersSearch" placeholder="חיפוש לפי אימייל..."/></div><div class="all-reports-list" id="allUsersList"></div></div></div><div class="all-reports-modal" id="allSourcesModal"><div class="all-reports-box"><div class="all-reports-head"><h2>כל המקורות</h2><button class="close-btn" id="closeAllSources">✕ סגירה</button></div><div class="all-reports-tools"><input id="allSourcesSearch" placeholder="חיפוש במקורות..."/></div><div class="all-reports-list" id="allSourcesList"></div></div></div><div class="all-reports-modal" id="allRequestsModal"><div class="all-reports-box"><div class="all-reports-head"><h2>כל בקשות הגישה</h2><button class="close-btn" id="closeAllRequests">✕ סגירה</button></div><div class="all-reports-tools"><input id="allRequestsSearch" placeholder="חיפוש לפי אימייל..."/></div><div class="all-reports-list" id="allRequestsList"></div></div></div><div class="all-reports-modal" id="allStatsModal"><div class="all-reports-box"><div class="all-reports-head"><h2>סטטיסטיקה מלאה — לפי מקור</h2><button class="close-btn" id="closeAllStats">✕ סגירה</button></div><div class="all-reports-list" id="allStatsList"></div></div></div><div class="edit-modal" id="srcModal"><div class="edit-box">
+<div class="all-reports-modal" id="advSearchModal"><div class="all-reports-box"><div class="all-reports-head"><h2>חיפוש מתקדם</h2><button class="close-btn" id="closeAdvSearch">✕ סגירה</button></div><div class="all-reports-tools adv-search-tools"><input id="advSearchSource" list="advSourceDatalist" placeholder="שם ערוץ..." autocomplete="off"/><datalist id="advSourceDatalist"></datalist><input id="advSearchText" placeholder="חיפוש חופשי..."/><div class="date-field"><input id="advSearchDate" type="date" aria-label="בחירת תאריך"/><span class="date-field-ph" id="advSearchDatePh">בחירת תאריך</span></div><input id="advSearchLocation" placeholder="מיקום..."/><button class="pill" id="advSearchClear" type="button">איפוס</button></div><div class="all-reports-list" id="advSearchList"></div></div></div><div class="all-reports-modal" id="allReportsModal"><div class="all-reports-box"><div class="all-reports-head"><h2>כל הדיווחים</h2><button class="close-btn" id="closeAllReports">✕ סגירה</button></div><div class="all-reports-tools"><input id="allReportsSearch" placeholder="חיפוש בכל הדיווחים..."/></div><div class="all-reports-list" id="allReportsList"></div></div></div><div class="all-reports-modal" id="allUsersModal"><div class="all-reports-box"><div class="all-reports-head"><h2>כל המשתמשים</h2><button class="close-btn" id="closeAllUsers">✕ סגירה</button></div><div class="all-reports-tools"><input id="allUsersSearch" placeholder="חיפוש לפי אימייל..."/></div><div class="all-reports-list" id="allUsersList"></div></div></div><div class="all-reports-modal" id="allSourcesModal"><div class="all-reports-box"><div class="all-reports-head"><h2>כל המקורות</h2><button class="close-btn" id="closeAllSources">✕ סגירה</button></div><div class="all-reports-tools"><input id="allSourcesSearch" placeholder="חיפוש במקורות..."/></div><div class="all-reports-list" id="allSourcesList"></div></div></div><div class="all-reports-modal" id="allRequestsModal"><div class="all-reports-box"><div class="all-reports-head"><h2>כל בקשות הגישה</h2><button class="close-btn" id="closeAllRequests">✕ סגירה</button></div><div class="all-reports-tools"><input id="allRequestsSearch" placeholder="חיפוש לפי אימייל..."/></div><div class="all-reports-list" id="allRequestsList"></div></div></div><div class="all-reports-modal" id="allStatsModal"><div class="all-reports-box"><div class="all-reports-head"><h2>סטטיסטיקה מלאה — לפי מקור</h2><button class="close-btn" id="closeAllStats">✕ סגירה</button></div><div class="all-reports-list" id="allStatsList"></div></div></div><div class="edit-modal" id="srcModal"><div class="edit-box">
 <h2>עריכת מקור</h2>
 <input type="hidden" id="srcId">
 <div class="edit-field"><label>שם לתצוגה</label><input id="srcName"></div>
@@ -1889,6 +1904,7 @@ function openAdvSearch(){
   const names=[...sourceIndex.byName.entries()].filter(([,s])=>s.is_active).map(([n])=>n).sort((a,b)=>a.localeCompare(b,'he'));
   dl.innerHTML=names.map(n=>'<option value="'+escapeHtml(n)+'">').join('');
   document.querySelector('#advSearchModal').classList.add('open');
+  syncAdvDatePh();
   applyAdvSearch();
 }
 function closeAdvSearch(){document.querySelector('#advSearchModal').classList.remove('open')}
@@ -1916,13 +1932,24 @@ async function runAdvSearch(){
 }
 document.querySelector('#advSearchBtn').onclick=openAdvSearch;
 document.querySelector('#closeAdvSearch').onclick=closeAdvSearch;
+// input[type=date] אין לו placeholder אמיתי (הדפדפן תמיד מציג dd.mm.yyyy) —
+// שכבת "בחירת תאריך" מוסתרת ביד כשיש ערך או כשהשדה בפוקוס
+function syncAdvDatePh(){
+  const el=document.getElementById('advSearchDate'), ph=document.getElementById('advSearchDatePh');
+  if(!el||!ph)return;
+  ph.classList.toggle('hidden', !!el.value || document.activeElement===el);
+}
+const advDateEl=document.getElementById('advSearchDate');
+advDateEl.addEventListener('focus',syncAdvDatePh);
+advDateEl.addEventListener('blur',syncAdvDatePh);
 ['advSearchText','advSearchSource','advSearchLocation','advSearchDate'].forEach(id=>{
   const el=document.getElementById(id);
-  el.addEventListener('input',applyAdvSearch);
-  el.addEventListener('change',applyAdvSearch);
+  el.addEventListener('input',()=>{applyAdvSearch();syncAdvDatePh()});
+  el.addEventListener('change',()=>{applyAdvSearch();syncAdvDatePh()});
 });
 document.querySelector('#advSearchClear').onclick=()=>{
   ['advSearchText','advSearchSource','advSearchLocation','advSearchDate'].forEach(id=>document.getElementById(id).value='');
+  syncAdvDatePh();
   applyAdvSearch();
 };
 const search=document.querySelector('#search'), filter=document.querySelector('#filter'), sevFilter=document.querySelector('#sevFilter');
@@ -2717,16 +2744,20 @@ async function openReport(id){
   const mediaItems=((r.raw&&r.raw.media)||[]).map(m=>({type:m.type,url:safeUrl(m.url),href:m.type==='video_link'?safeUrl(m.href):null,ai:!!m.ai_generated})).filter(m=>m.type==='video_link'?m.href:m.url);
   repGalleryLen=mediaItems.length; repGalleryIndex=0;
   const aiNote='<div class="rep-ai-note">אילוסטרציה שנוצרה על ידי בינה מלאכותית, לא תמונה אמיתית מהאירוע</div>';
+  // תגית מודגשת על גבי התמונה עצמה (לא רק טקסט מתחתיה) — כדי שלא
+  // יתבלבלו בין אילוסטרציה שנוצרה ע"י AI לתמונה אמיתית מהשטח
+  const aiBadge='<div class="ai-illustration-badge">⚠️ אילוסטרציה שנוצרה ע"י בינה מלאכותית — לא תמונה אמיתית</div>';
   const videoLinkHtml=m=>'<a class="rep-vlink" href="'+escapeHtml(m.href)+'" target="_blank" rel="noopener noreferrer">'+(m.url?'<img src="'+escapeHtml(m.url)+'" alt="" loading="lazy" onerror="this.remove()">':'')+'<span class="vl-play" aria-hidden="true">▶</span><span class="vl-cap">צפייה בסרטון בטלגרם ↗</span></a>';
   const mediaItemHtml=m=>(m.type==='video_link'?videoLinkHtml(m):m.type==='video'
     ?'<video src="'+escapeHtml(m.url)+'" controls preload="metadata" playsinline onerror="this.closest(\'.rg-item,.rep-media\')&&this.remove()"></video>'
-    :'<img src="'+escapeHtml(m.url)+'" alt="" loading="lazy" onerror="this.closest(\'.rg-item,.rep-media\')&&this.remove()">')+(m.ai?aiNote:'');
+    :'<img src="'+escapeHtml(m.url)+'" alt="" loading="lazy" onerror="this.closest(\'.rg-item,.rep-media\')&&this.remove()">')+(m.ai?aiBadge+aiNote:'');
   let media='';
   if(mediaItems.length===1){
     const m=mediaItems[0];
-    media=(m.type==='video_link'?videoLinkHtml(m):m.type==='video'
+    const imgHtml=(m.type==='video_link'?videoLinkHtml(m):m.type==='video'
       ?'<video class="rep-media" src="'+escapeHtml(m.url)+'" controls preload="metadata" playsinline onerror="this.remove()"></video>'
-      :'<img class="rep-media" src="'+escapeHtml(m.url)+'" alt="" loading="lazy" onerror="this.remove()">')+(m.ai?aiNote:'');
+      :'<img class="rep-media" src="'+escapeHtml(m.url)+'" alt="" loading="lazy" onerror="this.remove()">');
+    media=m.ai?('<div class="ai-media-wrap">'+imgHtml+aiBadge+'</div>'+aiNote):imgHtml;
   }else if(mediaItems.length>1){
     media='<div class="rep-gallery" id="repGallery">'
       +'<div class="rg-track">'+mediaItems.map(m=>'<div class="rg-item">'+mediaItemHtml(m)+'</div>').join('')+'</div>'
