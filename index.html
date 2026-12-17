@@ -2213,7 +2213,11 @@ function showSharedPanels(){
 
 /* ─────────── דיווח מלא ─────────── */
 const reportModal=document.querySelector('#reportModal');
-function closeReport(){reportModal.classList.remove('open')}
+function closeReport(){
+  reportModal.classList.remove('open');
+  currentReportId=null;
+  if(location.search.includes('report='))history.replaceState({},document.title,location.pathname);
+}
 document.querySelector('#reportClose').onclick=closeReport;
 reportModal.onclick=e=>{if(e.target===reportModal)closeReport()};
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&reportModal.classList.contains('open'))closeReport()});
