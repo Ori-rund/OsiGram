@@ -581,6 +581,11 @@ body.light .src-when{color:#4a6b8a}
 .rg-track::-webkit-scrollbar{display:none}
 .rg-item{flex:0 0 100%;scroll-snap-align:start;height:300px;display:flex;align-items:center;justify-content:center}
 .rg-item img,.rg-item video{width:100%;height:100%;object-fit:contain}
+.video-wrap{position:relative;display:inline-block;max-width:100%}
+.video-wrap video{display:block}
+.rg-item .video-wrap{display:block;width:100%;height:100%}
+.video-fs-btn{position:absolute;top:8px;left:8px;width:32px;height:32px;border-radius:8px;border:1px solid rgba(255,255,255,.35);background:rgba(0,0,0,.6);color:#fff;font-size:16px;line-height:1;display:flex;align-items:center;justify-content:center;cursor:pointer;z-index:3;padding:0}
+.video-fs-btn:hover{background:rgba(0,0,0,.8)}
 .rg-nav{position:absolute;top:50%;transform:translateY(-50%);width:30px;height:30px;border-radius:50%;border:0;background:#0009;color:#fff;font-size:19px;line-height:1;cursor:pointer;display:grid;place-items:center;z-index:2}
 .rg-nav:hover{background:#000c}
 .rg-prev{right:8px}.rg-next{left:8px}
@@ -1176,6 +1181,13 @@ function updateClock(){const el=document.querySelector('#liveClock');const now=n
 updateClock();
 
 function escapeHtml(value){return String(value??'').replace(/[&<>'"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;',"'":'&#39;','"':'&quot;'}[c]));}
+function videoGoFullscreen(btn){
+  const v=btn.previousElementSibling;
+  if(!v)return;
+  if(v.requestFullscreen)v.requestFullscreen().catch(()=>{});
+  else if(v.webkitEnterFullscreen)v.webkitEnterFullscreen();
+  else if(v.webkitRequestFullscreen)v.webkitRequestFullscreen();
+}
 function safeUrl(value){
   // מקורות נקלטים אוטומטית, אז הכתובת אינה מהימנה. רק http/https.
   try{const u=new URL(value);return (u.protocol==='http:'||u.protocol==='https:')?u.href:''}catch(e){return ''}
@@ -2330,7 +2342,7 @@ async function resolveSupportMedia(media){
 async function supportMsgHtml(m,viewerRole){
   const mediaResolved=await resolveSupportMedia(m.media);
   const mediaHtml=mediaResolved.length?'<div class="sup-media">'+mediaResolved.map(x=>x.type==='video'
-    ?'<video src="'+x.url+'" controls></video>'
+    ?'<div class="video-wrap"><video src="'+x.url+'" controls></video><button type="button" class="video-fs-btn" onclick="videoGoFullscreen(this)" aria-label="הגדלה למסך מלא">⛶</button></div>'
     :'<img src="'+x.url+'" loading="lazy" onclick="openSupLightbox(this.src)">').join('')+'</div>':'';
   const body=m.body?'<div>'+escapeHtml(m.body).replace(/\n/g,'<br>')+'</div>':'';
   // כשיש כמה מנהלים, חשוב לדעת מי ענה — השם נשמר בשורה בעת השליחה
@@ -2653,13 +2665,13 @@ async function openReport(id){
   const aiNote='<div class="rep-ai-note">אילוסטרציה שנוצרה על ידי בינה מלאכותית, לא תמונה אמיתית מהאירוע</div>';
   const videoLinkHtml=m=>'<a class="rep-vlink" href="'+escapeHtml(m.href)+'" target="_blank" rel="noopener noreferrer">'+(m.url?'<img src="'+escapeHtml(m.url)+'" alt="" loading="lazy" onerror="this.remove()">':'')+'<span class="vl-play" aria-hidden="true">▶</span><span class="vl-cap">צפייה בסרטון בטלגרם ↗</span></a>';
   const mediaItemHtml=m=>(m.type==='video_link'?videoLinkHtml(m):m.type==='video'
-    ?'<video src="'+escapeHtml(m.url)+'" controls preload="metadata" playsinline onerror="this.closest(\'.rg-item,.rep-media\')&&this.remove()"></video>'
+    ?'<div class="video-wrap"><video src="'+escapeHtml(m.url)+'" controls preload="metadata" playsinline onerror="this.closest(\'.video-wrap\')&&this.closest(\'.video-wrap\').remove()"></video><button type="button" class="video-fs-btn" onclick="videoGoFullscreen(this)" aria-label="הגדלה למסך מלא">⛶</button></div>'
     :'<img src="'+escapeHtml(m.url)+'" alt="" loading="lazy" onerror="this.closest(\'.rg-item,.rep-media\')&&this.remove()">')+(m.ai?aiNote:'');
   let media='';
   if(mediaItems.length===1){
     const m=mediaItems[0];
     media=(m.type==='video_link'?videoLinkHtml(m):m.type==='video'
-      ?'<video class="rep-media" src="'+escapeHtml(m.url)+'" controls preload="metadata" playsinline onerror="this.remove()"></video>'
+      ?'<div class="video-wrap"><video class="rep-media" src="'+escapeHtml(m.url)+'" controls preload="metadata" playsinline onerror="this.closest(\'.video-wrap\')&&this.closest(\'.video-wrap\').remove()"></video><button type="button" class="video-fs-btn" onclick="videoGoFullscreen(this)" aria-label="הגדלה למסך מלא">⛶</button></div>'
       :'<img class="rep-media" src="'+escapeHtml(m.url)+'" alt="" loading="lazy" onerror="this.remove()">')+(m.ai?aiNote:'');
   }else if(mediaItems.length>1){
     media='<div class="rep-gallery" id="repGallery">'
