@@ -510,22 +510,25 @@ body.light .src-when{color:#4a6b8a}
   .a11y-opt{min-height:48px;font-size:13px}
 }
 @media(max-width:650px){
-  /* הכותרת התפרסה על חמש שורות ודחפה את התוכן מתחת לקיפול.
-     שורה אחת קומפקטית: תפריט, שעון, ערכת נושא, חשבון. */
+  /* הכותרת התפרסה על כמה שורות ודחפה את התוכן מתחת לקיפול.
+     שורה אחת קומפקטית: תפריט/חיפוש/יום-לילה מקובצים בקצה אחד, השעון
+     בקצה הנגדי (טור 1fr ריק ביניהם מפריד) — כדי שתמיד יהיה מקום מסודר
+     לכפתורים גם כשמתווסף כפתור חדש, בלי שהוא "נדחס" לשעון או נדרס. */
   .top{display:flex;flex-direction:column;gap:12px;margin-bottom:16px}
-  .top-actions{display:grid;grid-template-columns:auto auto 1fr auto;
+  .top-actions{display:grid;grid-template-columns:auto auto auto 1fr auto;
     gap:8px;align-items:center;width:100%;margin:0;flex-wrap:nowrap}
-  /* שורה שנייה אחת: מחוון חי מימין, יציאה משמאל. קודם כל אחד
-     מהם תפס שורה משלו ודחף את הדיווחים אל מתחת לקיפול. */
-  .top-actions .live{grid-column:1/3;order:5;width:auto;margin:0;font-size:11px}
-  .top-actions #logout{grid-column:4;order:5;justify-self:end}
+  /* שורה שנייה: כפתור החשבון על פני כל הרוחב. שורה שלישית: מחוון חי
+     מימין, יציאה משמאל. קודם כל אחד מהם תפס שורה משלו ודחף את
+     הדיווחים אל מתחת לקיפול. */
+  .top-actions #login{grid-column:1/-1;order:6;font-size:12px;padding:11px 13px;
+    white-space:nowrap;overflow:hidden;text-overflow:ellipsis;justify-self:start;max-width:none}
+  .top-actions .live{grid-column:1/5;order:7;width:auto;margin:0;font-size:11px}
+  .top-actions #logout{grid-column:5;order:7;justify-self:end;font-size:12px;padding:10px 14px}
   .top-actions #mobileMenuToggle{order:1}
-  .top-actions .theme-btn:not(#mobileMenuToggle){order:2}
-  .top-actions .live-clock{order:3;justify-self:start;font-size:15px;
+  .top-actions #themeToggle{order:2}
+  .top-actions #advSearchBtn{order:3}
+  .top-actions .live-clock{order:4;grid-column:5;justify-self:end;font-size:15px;
     min-width:0;padding:9px 12px}
-  .top-actions #login{order:4;font-size:12px;padding:11px 13px;white-space:nowrap;
-    overflow:hidden;text-overflow:ellipsis;max-width:132px}
-  .top-actions #logout{font-size:12px;padding:10px 14px}
   /* המייל כבר מופיע בחשבון שבמגירה — כאן הוא רק גוזל שורה */
   .top-actions .user-email{display:none!important}
   .side-foot .tg-status{width:100%;justify-content:center;font-size:11.5px;padding:8px 10px;margin-bottom:10px}
@@ -882,7 +885,7 @@ body.light .notify-msg.err{color:#8f6200}
 <div class="adm-note">כל המשתמשים הקיימים נשארים משתמשים רגילים. רק מי שתבחר יהפוך למנהל, ואפשר להסיר אותו בכל רגע.</div></div></section>
 <footer class="site-footer"><span class="foot-brand"><bdi class="osi">OsiGram</bdi> · איסוף אוטומטי ממקורות גלויים</span><nav class="foot-links" aria-label="מידע משפטי"><button class="footer-pill" id="openPrivacy">מדיניות פרטיות</button><button class="footer-pill" id="openA11y">הצהרת נגישות</button><button class="footer-pill" id="openTerms">תנאי שימוש</button></nav><span class="foot-note">הדיווחים מוצגים כלשונם במקור ואינם מאומתים מבצעית</span></footer>
 </main></div>
-<div class="all-reports-modal" id="advSearchModal"><div class="all-reports-box"><div class="all-reports-head"><h2>חיפוש מתקדם</h2><button class="close-btn" id="closeAdvSearch">✕ סגירה</button></div><div class="all-reports-tools adv-search-tools"><input id="advSearchText" placeholder="חיפוש חופשי..."/><select id="advSearchSource"><option value="">כל הערוצים</option></select><input id="advSearchLocation" placeholder="מיקום..."/><input id="advSearchFrom" type="date" aria-label="מתאריך"/><input id="advSearchTo" type="date" aria-label="עד תאריך"/><button class="pill" id="advSearchClear" type="button">איפוס</button></div><div class="all-reports-list" id="advSearchList"></div></div></div><div class="all-reports-modal" id="allReportsModal"><div class="all-reports-box"><div class="all-reports-head"><h2>כל הדיווחים</h2><button class="close-btn" id="closeAllReports">✕ סגירה</button></div><div class="all-reports-tools"><input id="allReportsSearch" placeholder="חיפוש בכל הדיווחים..."/></div><div class="all-reports-list" id="allReportsList"></div></div></div><div class="all-reports-modal" id="allUsersModal"><div class="all-reports-box"><div class="all-reports-head"><h2>כל המשתמשים</h2><button class="close-btn" id="closeAllUsers">✕ סגירה</button></div><div class="all-reports-tools"><input id="allUsersSearch" placeholder="חיפוש לפי אימייל..."/></div><div class="all-reports-list" id="allUsersList"></div></div></div><div class="all-reports-modal" id="allSourcesModal"><div class="all-reports-box"><div class="all-reports-head"><h2>כל המקורות</h2><button class="close-btn" id="closeAllSources">✕ סגירה</button></div><div class="all-reports-tools"><input id="allSourcesSearch" placeholder="חיפוש במקורות..."/></div><div class="all-reports-list" id="allSourcesList"></div></div></div><div class="all-reports-modal" id="allRequestsModal"><div class="all-reports-box"><div class="all-reports-head"><h2>כל בקשות הגישה</h2><button class="close-btn" id="closeAllRequests">✕ סגירה</button></div><div class="all-reports-tools"><input id="allRequestsSearch" placeholder="חיפוש לפי אימייל..."/></div><div class="all-reports-list" id="allRequestsList"></div></div></div><div class="all-reports-modal" id="allStatsModal"><div class="all-reports-box"><div class="all-reports-head"><h2>סטטיסטיקה מלאה — לפי מקור</h2><button class="close-btn" id="closeAllStats">✕ סגירה</button></div><div class="all-reports-list" id="allStatsList"></div></div></div><div class="edit-modal" id="srcModal"><div class="edit-box">
+<div class="all-reports-modal" id="advSearchModal"><div class="all-reports-box"><div class="all-reports-head"><h2>חיפוש מתקדם</h2><button class="close-btn" id="closeAdvSearch">✕ סגירה</button></div><div class="all-reports-tools adv-search-tools"><input id="advSearchSource" list="advSourceDatalist" placeholder="שם ערוץ..." autocomplete="off"/><datalist id="advSourceDatalist"></datalist><input id="advSearchText" placeholder="חיפוש חופשי..."/><input id="advSearchDate" type="date" aria-label="בחירת תאריך" placeholder="בחירת תאריך"/><input id="advSearchLocation" placeholder="מיקום..."/><button class="pill" id="advSearchClear" type="button">איפוס</button></div><div class="all-reports-list" id="advSearchList"></div></div></div><div class="all-reports-modal" id="allReportsModal"><div class="all-reports-box"><div class="all-reports-head"><h2>כל הדיווחים</h2><button class="close-btn" id="closeAllReports">✕ סגירה</button></div><div class="all-reports-tools"><input id="allReportsSearch" placeholder="חיפוש בכל הדיווחים..."/></div><div class="all-reports-list" id="allReportsList"></div></div></div><div class="all-reports-modal" id="allUsersModal"><div class="all-reports-box"><div class="all-reports-head"><h2>כל המשתמשים</h2><button class="close-btn" id="closeAllUsers">✕ סגירה</button></div><div class="all-reports-tools"><input id="allUsersSearch" placeholder="חיפוש לפי אימייל..."/></div><div class="all-reports-list" id="allUsersList"></div></div></div><div class="all-reports-modal" id="allSourcesModal"><div class="all-reports-box"><div class="all-reports-head"><h2>כל המקורות</h2><button class="close-btn" id="closeAllSources">✕ סגירה</button></div><div class="all-reports-tools"><input id="allSourcesSearch" placeholder="חיפוש במקורות..."/></div><div class="all-reports-list" id="allSourcesList"></div></div></div><div class="all-reports-modal" id="allRequestsModal"><div class="all-reports-box"><div class="all-reports-head"><h2>כל בקשות הגישה</h2><button class="close-btn" id="closeAllRequests">✕ סגירה</button></div><div class="all-reports-tools"><input id="allRequestsSearch" placeholder="חיפוש לפי אימייל..."/></div><div class="all-reports-list" id="allRequestsList"></div></div></div><div class="all-reports-modal" id="allStatsModal"><div class="all-reports-box"><div class="all-reports-head"><h2>סטטיסטיקה מלאה — לפי מקור</h2><button class="close-btn" id="closeAllStats">✕ סגירה</button></div><div class="all-reports-list" id="allStatsList"></div></div></div><div class="edit-modal" id="srcModal"><div class="edit-box">
 <h2>עריכת מקור</h2>
 <input type="hidden" id="srcId">
 <div class="edit-field"><label>שם לתצוגה</label><input id="srcName"></div>
@@ -1876,48 +1879,50 @@ document.querySelector('#closeAllRequests').onclick=closeAllRequests;
 document.querySelector('#allRequestsSearch').oninput=e=>{const q=e.target.value.toLowerCase();renderRequestTable(latestRequestRows.filter(r=>(r.email||'').toLowerCase().includes(q)),'#allRequestsList')};
 document.querySelector('#allStatsBtn').onclick=openAllStats;
 document.querySelector('#closeAllStats').onclick=closeAllStats;
-// חיפוש מתקדם: תאריך/ערוץ/מיקום על אותם latestReportRows שכבר נטענו — בלי שאילתה נוספת.
+// חיפוש מתקדם: על כל הדיווחים שהיו אי פעם (לא רק 24 שעות כמו הפיד הרגיל) —
+// דרך RPC ייעודי (search_reports_for_user) שמסנן ב-SQL, לא על latestReportRows
+// שמוגבל ל-24 שעות ב-get_reports_for_user. דרופדאון הערוצים מגיע מ-sourceIndex
+// (כל 15 המקורות הפעילים ב-DB, לא רק מי שיש לו דיווח בחלון האחרון) — מתעדכן
+// לבד כשמתווסף ערוץ חדש, בלי עבודה ידנית.
 function openAdvSearch(){
-  const sel=document.querySelector('#advSearchSource');
-  const names=[...new Set(latestReportRows.map(r=>r.source_name).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'he'));
-  sel.innerHTML='<option value="">כל הערוצים</option>'+names.map(n=>'<option value="'+escapeHtml(n)+'">'+escapeHtml(n)+'</option>').join('');
+  const dl=document.querySelector('#advSourceDatalist');
+  const names=[...sourceIndex.byName.entries()].filter(([,s])=>s.is_active).map(([n])=>n).sort((a,b)=>a.localeCompare(b,'he'));
+  dl.innerHTML=names.map(n=>'<option value="'+escapeHtml(n)+'">').join('');
   document.querySelector('#advSearchModal').classList.add('open');
   applyAdvSearch();
 }
 function closeAdvSearch(){document.querySelector('#advSearchModal').classList.remove('open')}
+let advSearchTimer=null, advSearchSeq=0;
 function applyAdvSearch(){
-  const q=(document.querySelector('#advSearchText').value||'').trim().toLowerCase();
-  const src=document.querySelector('#advSearchSource').value;
-  const loc=(document.querySelector('#advSearchLocation').value||'').trim().toLowerCase();
-  const fromVal=document.querySelector('#advSearchFrom').value;
-  const toVal=document.querySelector('#advSearchTo').value;
-  const fromTs=fromVal?new Date(fromVal+'T00:00:00').getTime():null;
-  const toTs=toVal?new Date(toVal+'T23:59:59').getTime():null;
-  const rows=latestReportRows.filter(r=>{
-    if(q&&!((r.title||'')+' '+(r.content||'')+' '+(r.source_name||'')).toLowerCase().includes(q))return false;
-    if(src&&r.source_name!==src)return false;
-    if(loc&&!(r.location_name||'').toLowerCase().includes(loc))return false;
-    if(fromTs!==null||toTs!==null){
-      const ts=r.published_at||r.created_at;
-      const t=ts?new Date(ts).getTime():null;
-      if(t===null)return false;
-      if(fromTs!==null&&t<fromTs)return false;
-      if(toTs!==null&&t>toTs)return false;
-    }
-    return true;
+  clearTimeout(advSearchTimer);
+  advSearchTimer=setTimeout(runAdvSearch,250);
+}
+async function runAdvSearch(){
+  if(!sb)return;
+  const mySeq=++advSearchSeq;
+  const box=document.querySelector('#advSearchList');
+  box.innerHTML='<div class="empty">מחפש...</div>';
+  const text=(document.querySelector('#advSearchText').value||'').trim();
+  const source=(document.querySelector('#advSearchSource').value||'').trim();
+  const location=(document.querySelector('#advSearchLocation').value||'').trim();
+  const date=(document.querySelector('#advSearchDate').value||'').trim();
+  const result=await sb.rpc('search_reports_for_user',{
+    p_text:text||null,p_source:source||null,p_location:location||null,p_date:date||null
   });
+  if(mySeq!==advSearchSeq)return; // תוצאה מאוחרת שהגיעה אחרי חיפוש חדש יותר — מתעלמים
+  if(result.error){box.innerHTML='<div class="empty">שגיאת חיפוש<br><small>'+escapeHtml(result.error.message||'')+'</small></div>';return}
+  const rows=(result.data||[]).filter(fromActiveSource).filter(passesSettings);
   renderReportList(rows,'#advSearchList');
 }
 document.querySelector('#advSearchBtn').onclick=openAdvSearch;
 document.querySelector('#closeAdvSearch').onclick=closeAdvSearch;
-['advSearchText','advSearchSource','advSearchLocation','advSearchFrom','advSearchTo'].forEach(id=>{
+['advSearchText','advSearchSource','advSearchLocation','advSearchDate'].forEach(id=>{
   const el=document.getElementById(id);
   el.addEventListener('input',applyAdvSearch);
   el.addEventListener('change',applyAdvSearch);
 });
 document.querySelector('#advSearchClear').onclick=()=>{
-  ['advSearchText','advSearchLocation','advSearchFrom','advSearchTo'].forEach(id=>document.getElementById(id).value='');
-  document.querySelector('#advSearchSource').value='';
+  ['advSearchText','advSearchSource','advSearchLocation','advSearchDate'].forEach(id=>document.getElementById(id).value='');
   applyAdvSearch();
 };
 const search=document.querySelector('#search'), filter=document.querySelector('#filter'), sevFilter=document.querySelector('#sevFilter');
