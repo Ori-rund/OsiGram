@@ -965,17 +965,29 @@ _ILLUSTRATION_PROMPT = (
 # התיאור צריך לנקוב ב*פעולה המסוכנת עצמה* (רכב סוטה/מאיץ ישר לעבר
 # אדם/הולך רגל בצד הדרך) לא רק בעצמים שבסצנה, וגם לבקש סגנון מציאותי
 # ודרמטי (לא רך/שליו) — בלי זה המודל נוטה לצייר תמונה "בטוחה" וסטטית.
+#
+# לקח שלישי (17.12, אותה סוגיה): גם עם "פעולה" מפורשת בפרומפט, יצאה
+# תמונת נוף רחבה עם הרכב באמצע הדרך וההולך רגל רחוק-בטוח ליד גדר —
+# הדגמת "סכנה" דורשת גם קרבה פיזית ממשית בין הרכב לאדם (לא רק כיוון
+# תנועה כללי) וגם מסגור צמוד/תקריב (לא תצלום נוף רחב שבו הכל קטן
+# ובטוח). שני הדברים מתבקשים עכשיו במפורש ובמילים חוזרות, כי המודל
+# נוטה "לרכך" את המרחק והמסגור גם כשמבקשים ממנו פעולה מפורשת.
 _ILLUSTRATION_EN_SYSTEM_PROMPT = (
     "You turn a short Hebrew news item into ONE vivid English sentence (15-30 "
-    "words) describing the concrete visual ACTION for a dramatic, realistic "
-    "news illustration — not just objects sitting in a scene, but the specific "
-    "dangerous moment happening (e.g. a car swerving/accelerating straight "
-    "toward a pedestrian on the roadside, people scattering, a vehicle ramming "
-    "through a crowd). Example: 'a dark car swerving off the road directly "
-    "toward a pedestrian standing at the roadside, motion blur, dust kicked up, "
-    "dramatic low-angle, golden-hour light'. No names, no text/logos/flags, no "
-    "identifiable real people's faces, no graphic violence or gore (no blood, "
-    "no visible impact/contact). "
+    "words) describing a close-up, dramatic, realistic news-illustration shot "
+    "of the specific dangerous moment happening — NOT a wide/calm landscape "
+    "shot with people safely far away. If a vehicle is attacking/ramming a "
+    "person: the vehicle must be shown just a few meters from that person, "
+    "bearing down directly on them, filling a large part of the frame, with "
+    "the person in mid-motion (jumping/diving/flinching out of the way) — "
+    "never standing calmly at a safe distance in the background. Example: "
+    "'tight low-angle shot of a dark car lunging within meters of a man who is "
+    "diving out of its path on a dirt road, tires kicking up dust, motion "
+    "blur, dramatic golden-hour light'. For a different kind of attack (stabbing, "
+    "shooting, stone-throwing, etc.) show the equivalent close, immediate "
+    "danger instead. No names, no text/logos/flags, no identifiable real "
+    "people's faces, no graphic violence or gore (no blood, no visible "
+    "impact/contact). "
     'Return strict JSON: {"image_prompt": "..."}'
 )
 
