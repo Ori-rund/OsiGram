@@ -1640,6 +1640,29 @@ def trim_summary(text: str, limit: int = SUMMARY_MAX_CHARS) -> str:
     return text[:limit].rsplit(" ", 1)[0] + "…"
 
 
+# ── קיצורי דיווח מבצעי של "הצלה איוש" — לא מובנים מאליהם ל-AI ──
+# הערוץ כותב בקיצורים מבצעיים פנימיים: "ז"א" = זריקת אבנים,
+# "א.נ" = אין נפגעים. בלי פענוח, ה-AI לא מזהה את זה כאירוע
+# ביטחוני בכלל ("לא אירוע מתפרץ") — מקרה אמיתי שדלף: "הצלה
+# יו"ש ללא גבולות: ז"א בציר גישה לכפר טרפון מזרחית לעטרת א.נ
+# נזק שימשה" נדחה, בזמן שאותו אירוע בדיוק ("מחבלים זרקו אבנים...
+# השמשה נפגעה. אין נפגעים") ממקור אחר עבר בלי בעיה. מוגבל בכוונה
+# לערוץ הזה בלבד — "ז"א" במשמעות "זאת אומרת" נפוץ בעברית כללית.
+_HATZALA_SOURCE_NAME = "הצלה איוש"
+_HATZALA_ABBREVIATIONS = [
+    (re.compile(r'ז["\'״]א(?!ו)'), "זריקת אבנים"),
+    (re.compile(r'א\.?נ\b'), "אין נפגעים"),
+]
+
+
+def _expand_source_shorthand(text: str, source_name: str | None) -> str:
+    if source_name != _HATZALA_SOURCE_NAME:
+        return text
+    for pattern, expansion in _HATZALA_ABBREVIATIONS:
+        text = pattern.sub(expansion, text)
+    return text
+
+
 # ─────────────────────────────────────────────────────────────
 # נקודת הכניסה
 # ─────────────────────────────────────────────────────────────
@@ -1655,6 +1678,7 @@ def screen(item: dict, use_ai: bool = True) -> tuple[bool, str, dict]:
     מחזיר (לשמור, סיבה, פריט מעודכן).
     """
     text = f"{item.get('title', '')}. {item.get('content', '')}".strip()
+    text = _expand_source_shorthand(text, item.get("source_name"))
 
     if not is_hebrew(text):
         return False, "לא עברית", item
