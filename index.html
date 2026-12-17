@@ -2243,7 +2243,9 @@ async function openReport(id){
   currentReportId=id;
   const body=document.querySelector('#reportBody');
   const editBtn=document.querySelector('#reportEditBtn');
+  const shareBtn=document.querySelector('#reportShareBtn');
   editBtn.style.display='none';
+  shareBtn.style.display='';
   body.innerHTML='<div class="empty">טוען דיווח...</div>';
   reportModal.classList.add('open');
   document.querySelector('#reportClose').focus();
@@ -2251,7 +2253,7 @@ async function openReport(id){
   let r=latestReportRows.find(x=>String(x.id)===String(id));
   if(!r){
     const q=await sb.from('reports').select('*').eq('id',id).maybeSingle();
-    if(q.error||!q.data){body.innerHTML='<div class="empty">הדיווח לא נמצא</div>';return}
+    if(q.error||!q.data){shareBtn.style.display='none';body.innerHTML='<div class="empty" style="font-size:16px;font-weight:700">הדיווח לא נמצא❗</div>';return}
     r=q.data;
   }
   // כל המקורות שדיווחו על האירוע — זה מה שהופך כרטיס לדיווח
