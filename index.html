@@ -185,6 +185,9 @@ body.light .cat-chip{background:#e3ecf7;color:#3a5b80}
 .skip-link:focus{right:8px}
 :focus-visible{outline:3px solid var(--cyan);outline-offset:2px;border-radius:4px}
 .a11y-fab{position:fixed;left:18px;bottom:18px;z-index:400;width:52px;height:52px;border-radius:50%;background:var(--cyan);color:#06111f;border:0;font-size:24px;display:grid;place-items:center;box-shadow:0 6px 20px #0006}
+/* מוסתר במסך ההתחברות — דרכו אפשר להגיע להצהרת הנגישות שמכילה את
+   כתובת המייל של בעל האתר, לפני שמשתמש בכלל אושר/התחבר */
+.app-locked .a11y-fab,.app-locked .a11y-panel,.app-pending .a11y-fab,.app-pending .a11y-panel{display:none!important}
 .a11y-fab:hover{transform:scale(1.06)}
 .a11y-panel{position:fixed;left:18px;bottom:82px;z-index:401;width:min(290px,calc(100vw - 36px));background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px;box-shadow:var(--shadow);display:none;max-height:76vh;overflow:auto}
 .a11y-panel.open{display:block}
