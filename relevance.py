@@ -66,6 +66,15 @@ GEMINI_MODELS = _csv_env("GEMINI_MODELS", f"gemini-3.5-flash-lite,{GEMINI_MODEL}
 GEMINI_IMAGE_MODEL = os.getenv("GEMINI_IMAGE_MODEL", "gemini-3-flash-image")
 ENABLE_AI_ILLUSTRATIONS = os.getenv("ENABLE_AI_ILLUSTRATIONS", "false").strip().lower() in ("1", "true", "yes")
 
+# מודל התמונות של Gemini (מעלה) דורש חיוב מופעל בפרויקט Google Cloud — אין
+# מכסה חינמית בכלל, 429 קבוע (ראה CLAUDE.md, "משימות פתוחות"). Cloudflare
+# Workers AI מציע מכסה חינמית אמיתית (10,000 Neurons/יום, ~50+ תמונות
+# ב-flux-1-schnell) בלי כרטיס אשראי — ננסה אותו קודם, Gemini רק כגיבוי
+# אם מתישהו יופעל חיוב. account_id/API token מ-dash.cloudflare.com.
+CF_ACCOUNT_ID = os.getenv("CF_ACCOUNT_ID", "").strip()
+CF_API_TOKEN = os.getenv("CF_API_TOKEN", "").strip()
+CF_IMAGE_MODEL = os.getenv("CF_IMAGE_MODEL", "@cf/black-forest-labs/flux-1-schnell")
+
 
 def _gemini_url(model: str) -> str:
     return f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent"
@@ -941,12 +950,55 @@ _ILLUSTRATION_PROMPT = (
 def generate_event_illustration(title: str, content: str) -> bytes | None:
     """מייצר תמונת אילוסטרציה (PNG) לאירוע בלי מדיה, או None בכל מצב לא-ודאי.
 
-    כבוי כברירת מחדל (ENABLE_AI_ILLUSTRATIONS) — ראה הערה למעלה. גם כשמופעל:
-    קירור נפרד מהסיווג הטקסטואלי (target משלו), כך שכשל כאן לא "שורף" את
-    מכסת הסיווג של Gemini וההפך. לא עובר דרך _call_ai/_parse_json_reply —
-    הפלט כאן תמונה (inlineData, base64), לא JSON.
+    כבוי כברירת מחדל (ENABLE_AI_ILLUSTRATIONS) — ראה הערה למעלה. מנסה קודם
+    Cloudflare Workers AI (חינמי, ראה הערה למעלה) ורק אם זה לא מוגדר/נכשל
+    נופל ל-Gemini (דורש חיוב בפועל — ראה CLAUDE.md).
     """
-    if not ENABLE_AI_ILLUSTRATIONS or not GEMINI_API_KEY:
+    if not ENABLE_AI_ILLUSTRATIONS:
+        return None
+    return _generate_illustration_cloudflare(title, content) or _generate_illustration_gemini(title, content)
+
+
+def _generate_illustration_cloudflare(title: str, content: str) -> bytes | None:
+    """ראה CF_ACCOUNT_ID/CF_API_TOKEN למעלה. קירור נפרד מ-Gemini (target משלו)."""
+    if not CF_ACCOUNT_ID or not CF_API_TOKEN:
+        return None
+    target = _target_key("cloudflare_image", CF_IMAGE_MODEL)
+    if _in_cooldown(target):
+        return None
+    prompt = _ILLUSTRATION_PROMPT + f"{title}\n{(content or '')[:400]}"
+    url = f"https://api.cloudflare.com/client/v4/accounts/{CF_ACCOUNT_ID}/ai/run/{CF_IMAGE_MODEL}"
+    try:
+        response = httpx.post(
+            url, timeout=30.0,
+            headers={"Authorization": f"Bearer {CF_API_TOKEN}"},
+            json={"prompt": prompt},
+        )
+        response.raise_for_status()
+    except httpx.HTTPStatusError as exc:
+        _handle_http_error("cloudflare_image", CF_IMAGE_MODEL, exc)
+        return None
+    except Exception as exc:
+        log.warning("יצירת אילוסטרציה (Cloudflare) נכשלה · %s · %s", target, exc)
+        return None
+    try:
+        if "application/json" in response.headers.get("content-type", ""):
+            data_b64 = (response.json().get("result") or {}).get("image")
+            if not data_b64:
+                return None
+            image = base64.b64decode(data_b64)
+        else:
+            image = response.content
+    except Exception as exc:
+        log.warning("פענוח אילוסטרציה (Cloudflare) נכשל · %s · %s", target, exc)
+        return None
+    _note_provider_ok(target)
+    return image or None
+
+
+def _generate_illustration_gemini(title: str, content: str) -> bytes | None:
+    """גיבוי ל-Cloudflare — דורש חיוב מופעל בפרויקט Google Cloud בפועל."""
+    if not GEMINI_API_KEY:
         return None
     target = _target_key("gemini_image", GEMINI_IMAGE_MODEL)
     if _in_cooldown(target):
