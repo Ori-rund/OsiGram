@@ -2426,7 +2426,7 @@ document.querySelector('#supportCloseBtn').addEventListener('click',async()=>{
 document.querySelector('#supportDeleteBtn').addEventListener('click',async()=>{
   if(!sb||!supportCurrentThreadId)return;
   if(!window.confirm('למחוק את השיחה הזו אצלך? התמיכה עדיין תראה את ההיסטוריה.'))return;
-  await sb.from('support_threads').update({hidden_for_user:true}).eq('id',supportCurrentThreadId);
+  await sb.rpc('support_hide_thread_for_user',{p_thread_id:supportCurrentThreadId});
   backToSupportList();
 });
 function subscribeSupport(){
@@ -2572,7 +2572,7 @@ document.querySelector('#supportAdminBackBtn').onclick=closeSupportAdminThreadVi
 document.querySelector('#supportAdminDeleteMineBtn').addEventListener('click',async()=>{
   if(!sb||!supportAdminSelectedThread)return;
   if(!window.confirm('להסתיר את הפנייה הזו אצלך בלבד? היא תחזור לרשימה אם יגיע עדכון חדש.'))return;
-  await sb.from('support_threads').update({hidden_for_admin:true}).eq('id',supportAdminSelectedThread);
+  await sb.rpc('support_hide_thread_for_admin',{p_thread_id:supportAdminSelectedThread});
   closeSupportAdminThreadView();
 });
 document.querySelector('#supportAdminDeleteBothBtn').addEventListener('click',async()=>{
