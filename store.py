@@ -350,7 +350,19 @@ def find_duplicate(dedup_key: str, content: str, window_hours: int,
         # שם מקום בגזטיר) לא אמור לחסום איחוד עם דיווח שכן קיבל מיקום
         # ("במנרה ובמרגליות") על אותו אירוע ממש. סתירה אמיתית — שני
         # מיקומים שונים ומפורשים — עדיין חוסמת.
-        no_location_conflict = not location or not candidate_location or location == candidate_location
+        #
+        # "מכיל" (לא רק "זהה") — כי מקום ספציפי שלא בגזטיר (למשל חוות
+        # "מעוז יהודה", לא יישוב רשמי) נופל לפעמים לברירת מחדל אזורית
+        # שונה בכל ניסוח: "שומרון" בדיווח אחד, "יהודה ושומרון" (האזור
+        # הרחב יותר) בדיווח אחר על אותו אירוע ממש. אלה לא סתירה — אחד
+        # פשוט כולל את השני ברזולוציה גסה יותר, לא מקום אחר. דלף
+        # בפועל: שני דיווחים על אותה דריסה ליד חוות מעוז יהודה (11
+        # מילים משותפות, score גבוה בטבלת overlap) לא התאחדו כי
+        # location_name היה "שומרון" מול "יהודה ושומרון".
+        no_location_conflict = (
+            not location or not candidate_location or location == candidate_location
+            or location in candidate_location or candidate_location in location
+        )
         if not eligible and no_location_conflict and new_time:
             # occurred_at, לא published_at: published_at "קופץ" ל"עכשיו"
             # בכל אישוש (attach_source, ראה שם), בעוד occurred_at קפוא
