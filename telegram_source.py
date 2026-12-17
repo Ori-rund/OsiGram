@@ -61,8 +61,20 @@ _NEWSIL_BOILERPLATE_RE = [
     re.compile(r"\s*\|?\s*לשליחת תיעוד מהשטח\s*$"),
 ]
 
+# כפתור "להגיב" של טלגרם (קישור לדיון מתחת לפוסט) מצטרף אוטומטית לסוף
+# הודעות בערוצים רבים — לא תוכן, רק UI. דלף בפועל: דיווח אמיתי וממוקד
+# על ירי לעבר עובדי חברת חשמל בחברון ("אבו עלי אקספרס") נחסם ב-relevance
+# כ"הצהרה או פרשנות" רק כי השורה הזו בסוף ההודעה מכילה את "הגיב" — לא
+# קשור בכלל לתוכן עצמו. גלובלי לכל הערוצים (לא per-handle כמו newsil
+# למעלה) כי זה פיצ'ר של טלגרם, לא ניסוח של ערוץ ספציפי.
+_UNIVERSAL_BOILERPLATE_RE = [
+    re.compile(r"\s*כדי להגיב ל(כתבה|פוסט|ידיעה)\s*,?\s*לחצו כאן\.?\s*$"),
+]
+
 
 def _strip_source_boilerplate(text: str, handle: str | None) -> str:
+    for pattern in _UNIVERSAL_BOILERPLATE_RE:
+        text = pattern.sub("", text).rstrip()
     if handle == NEWSIL_HANDLE:
         for pattern in _NEWSIL_BOILERPLATE_RE:
             text = pattern.sub("", text).rstrip()
