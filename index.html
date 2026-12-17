@@ -2670,13 +2670,13 @@ async function openReport(id){
   const aiNote='<div class="rep-ai-note">אילוסטרציה שנוצרה על ידי בינה מלאכותית, לא תמונה אמיתית מהאירוע</div>';
   const videoLinkHtml=m=>'<a class="rep-vlink" href="'+escapeHtml(m.href)+'" target="_blank" rel="noopener noreferrer">'+(m.url?'<img src="'+escapeHtml(m.url)+'" alt="" loading="lazy" onerror="this.remove()">':'')+'<span class="vl-play" aria-hidden="true">▶</span><span class="vl-cap">צפייה בסרטון בטלגרם ↗</span></a>';
   const mediaItemHtml=m=>(m.type==='video_link'?videoLinkHtml(m):m.type==='video'
-    ?'<div class="video-wrap"><video src="'+escapeHtml(m.url)+'" controls preload="metadata" playsinline onerror="this.closest(\'.video-wrap\')&&this.closest(\'.video-wrap\').remove()"></video><button type="button" class="video-fs-btn" onclick="videoGoFullscreen(this)" aria-label="הגדלה למסך מלא">⛶</button></div>'
+    ?'<video src="'+escapeHtml(m.url)+'" controls preload="metadata" playsinline onerror="this.closest(\'.rg-item,.rep-media\')&&this.remove()"></video>'
     :'<img src="'+escapeHtml(m.url)+'" alt="" loading="lazy" onerror="this.closest(\'.rg-item,.rep-media\')&&this.remove()">')+(m.ai?aiNote:'');
   let media='';
   if(mediaItems.length===1){
     const m=mediaItems[0];
     media=(m.type==='video_link'?videoLinkHtml(m):m.type==='video'
-      ?'<div class="video-wrap"><video class="rep-media" src="'+escapeHtml(m.url)+'" controls preload="metadata" playsinline onerror="this.closest(\'.video-wrap\')&&this.closest(\'.video-wrap\').remove()"></video><button type="button" class="video-fs-btn" onclick="videoGoFullscreen(this)" aria-label="הגדלה למסך מלא">⛶</button></div>'
+      ?'<video class="rep-media" src="'+escapeHtml(m.url)+'" controls preload="metadata" playsinline onerror="this.remove()"></video>'
       :'<img class="rep-media" src="'+escapeHtml(m.url)+'" alt="" loading="lazy" onerror="this.remove()">')+(m.ai?aiNote:'');
   }else if(mediaItems.length>1){
     media='<div class="rep-gallery" id="repGallery">'

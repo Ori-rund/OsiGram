@@ -18,6 +18,7 @@ from __future__ import annotations
 import asyncio
 import os
 import logging
+import re
 from datetime import timezone
 
 from telethon import TelegramClient, events, utils
@@ -49,6 +50,18 @@ AI_CALL_SPACING_SEC = 1.5   # השהיה בין קריאות סינון רצופ
 # MEDIA_MAX_MB מאפשר לשנות; אל תעלה מעל תקרת ה-bucket.
 MEDIA_MAX_BYTES = int(os.getenv("MEDIA_MAX_MB", "25")) * 1024 * 1024
 
+# "חדשות ישראל בטלגרם" (newsil) מצרף לכל הודעה סיומת שיווקית קבועה
+# ("| לפרסום בערוץ חדשות ישראל בטלגרם") — לא חלק מהתוכן, רק נספחת
+# לפי בקשת אורי. מוסרת בכוונה רק מהערוץ הזה.
+NEWSIL_HANDLE = "newsil"
+_NEWSIL_SUFFIX_RE = re.compile(r"\s*\|\s*לפרסום בערוץ חדשות ישראל בטלגרם\s*$")
+
+
+def _strip_source_boilerplate(text: str, handle: str | None) -> str:
+    if handle == NEWSIL_HANDLE:
+        text = _NEWSIL_SUFFIX_RE.sub("", text).rstrip()
+    return text
+
 
 def _handle(source: dict) -> str | None:
     """מחלץ שם ערוץ מ-url או מ-handle. מחזיר None אם אי אפשר."""
@@ -64,11 +77,11 @@ def _handle(source: dict) -> str | None:
 
 
 def _build_item(source: dict, message) -> dict | None:
-    text = (message.message or "").strip()
+    handle = _handle(source)
+    text = _strip_source_boilerplate((message.message or "").strip(), handle)
     if len(text) < 12:
         return None  # תמונה בלי כיתוב, סטיקר, "👍" — אין מה לעשות עם זה
 
-    handle = _handle(source)
     when = message.date.astimezone(timezone.utc) if message.date else None
     published = when.isoformat() if when else None
     enriched = enrich(
