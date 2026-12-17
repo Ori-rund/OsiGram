@@ -110,7 +110,7 @@ with mock.patch("relevance._set_ai_status"):
     reset()
     with mock.patch("relevance._call_ai", return_value={"summary": "ירי בנעה. אין נפגעים."}) as m:
         check("תקציר תקין", r.summarize_event("עדכון (א, 18:00:00): ירי לעבר רכב בנעה. " * 3), "ירי בנעה. אין נפגעים.")
-        check("אורך קלט 2500", m.call_args.kwargs.get("input_chars"), 2500)
+        check("אורך קלט 2500", m.call_args_list[0].kwargs.get("input_chars"), 2500)
     with mock.patch("relevance._call_ai") as m:
         check("טקסט קצר מדי — בלי קריאה", r.summarize_event("קצר"), None)
         check("לא נקראה ה-AI", m.called, False)
@@ -121,6 +121,16 @@ with mock.patch("relevance._set_ai_status"):
         check("לא נקראה ה-AI על מקור בודד", m.called, False)
     with mock.patch("relevance._call_ai", return_value={"summary": "לא הוזנו נתוני עדכון לתקציר."}):
         check("תקציר-התחמקות נפסל", r.summarize_event("עדכון (א, 18:00:00): ירי לעבר רכב בנעה. " * 3), None)
+    with mock.patch("relevance._call_ai", side_effect=[
+        {"summary": "תוך זמן קצר הובעה הבחנט לראות לצצראך של הפלג."},
+        {"valid": False},
+    ]):
+        check("תקציר ג'יבריש נפסל ע\"י בדיקת הקוהרנטיות", r.summarize_event("עדכון (א, 18:00:00): ירי לעבר רכב בנעה. " * 3), None)
+    with mock.patch("relevance._call_ai", side_effect=[
+        {"summary": "ירי לעבר רכב, אין נפגעים."},
+        None,
+    ]):
+        check("בדיקת קוהרנטיות שנכשלה לא חוסמת תקציר תקין", r.summarize_event("עדכון (א, 18:00:00): ירי לעבר רכב בנעה. " * 3), "ירי לעבר רכב, אין נפגעים.")
 
 print("\n" + ("✅ הכל עבר" if all(R) else f"❌ {R.count(False)} כשלים"))
 raise SystemExit(0 if all(R) else 1)

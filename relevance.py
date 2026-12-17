@@ -944,6 +944,36 @@ def _is_summary_disclaimer(summary: str) -> bool:
     return any(marker in summary for marker in _SUMMARY_DISCLAIMER_MARKERS)
 
 
+_SUMMARY_COHERENCE_SYSTEM_PROMPT = """אתה בודק הגהה. תקבל פסקה בעברית ותחליט
+אם היא כתובה בעברית תקנית, קוהרנטית ומובנת — בלי מילים מומצאות/משובשות,
+בלי משפטים חסרי משמעות. דלף אמיתי שתפסת צריך לפסול: "תוך זמן קצר הובעה
+הבחנט לראות לצצראך של הפלג... חמש פלגטינים אמם מתוחקרים באישה ממילוש
+אוראות באגנט" — נשמע כמו עברית אבל המילים לא קיימות/לא מתחברות למשמעות.
+אל תבדוק עובדות, רק תקינות לשונית.
+
+החזר JSON בלבד: {"valid": true} אם התקציר תקין, {"valid": false} אם יש בו
+ג'יבריש/מילים משובשות/משפטים לא מובנים."""
+
+
+def _is_summary_coherent(summary: str) -> bool:
+    """קריאת AI נוספת, זולה, שבודקת שהתקציר כתוב בעברית תקינה ולא ג'יבריש.
+
+    דלף אמיתי (8l, 4 מקורות): התקציר יצא "...תוך זמן קצר הובעה הבחנט
+    לראות לצצראך של הפלג את הפוגע... חמש פלגטינים אמם מתוחקרים באישה
+    ממילוש אוראות באגנט" — משפטים שנשמעים כמו עברית אבל חסרי משמעות
+    לגמרי, מילים מומצאות/משובשות. _is_hebrew_enough לא תפס את זה (אותיות
+    עבריות תקינות), וחפיפת-מילים-משמעותיות מול המקור לא הבדילה מספיק
+    בין זה לתקציר תקין (נבדק בפועל: 0.51 מול 0.65-0.87). פותר את זה
+    בקריאת AI שנייה, ממוקדת וזולה (max_tokens קטן), שתפקידה רק לשפוט
+    תקינות לשונית — לא עובדות. נכשל-פתוח (AI לא זמין/שגיאה) כדי לא
+    לחסום תקצירים תקינים רק כי קריאת הבדיקה עצמה נכשלה.
+    """
+    result = _call_ai(summary, system_prompt=_SUMMARY_COHERENCE_SYSTEM_PROMPT, max_tokens=50, input_chars=1000)
+    if not result:
+        return True
+    return result.get("valid") is not False
+
+
 def summarize_event(full_story: str) -> str | None:
     """מסכם רצף עדכונים כרונולוגי לפסקה אחת. None אם ה-AI לא זמין/נכשל.
 
@@ -984,6 +1014,9 @@ def summarize_event(full_story: str) -> str | None:
         return None
     if _is_summary_disclaimer(summary):
         log.warning("תקציר אירוע נפסל: תשובת התחמקות/חוסר-נתונים במקום תקציר")
+        return None
+    if not _is_summary_coherent(summary):
+        log.warning("תקציר אירוע נפסל: ג'יבריש/עברית לא תקינה")
         return None
     return summary
 
