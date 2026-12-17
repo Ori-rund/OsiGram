@@ -70,6 +70,14 @@ _ABUALIEXPRESS_BOILERPLATE_RE = [
     re.compile(r"\s*כדי להגיב ל(כתבה|פוסט|ידיעה)\s*,?\s*לחצו כאן\.?\s*$"),
 ]
 
+# "אהרון ידיעות" מצרף לכל ידיעה שלו קריאה קבועה לקהל לשלוח תוכן —
+# "* לפרסום בערוץ או העברת מידע שאתם רוצים שנפרסם *" — לא חלק
+# מהתוכן, לפי בקשת אורי.
+AHARONYEDIOT_HANDLE = "aharonyediotnews"
+_AHARONYEDIOT_BOILERPLATE_RE = [
+    re.compile(r"\s*\*\s*לפרסום בערוץ או העברת מידע שאתם רוצים שנפרסם\s*\*\s*$"),
+]
+
 
 def _strip_source_boilerplate(text: str, handle: str | None) -> str:
     if handle == NEWSIL_HANDLE:
@@ -77,6 +85,9 @@ def _strip_source_boilerplate(text: str, handle: str | None) -> str:
             text = pattern.sub("", text).rstrip()
     elif handle == ABUALIEXPRESS_HANDLE:
         for pattern in _ABUALIEXPRESS_BOILERPLATE_RE:
+            text = pattern.sub("", text).rstrip()
+    elif handle == AHARONYEDIOT_HANDLE:
+        for pattern in _AHARONYEDIOT_BOILERPLATE_RE:
             text = pattern.sub("", text).rstrip()
     return text
 
