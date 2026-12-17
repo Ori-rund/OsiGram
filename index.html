@@ -600,6 +600,7 @@ body.light .src-when{color:#4a6b8a}
   pointer-events:none;letter-spacing:.2px;text-shadow:0 1px 3px #000}
 .rg-item img,.rg-item video{width:100%;height:100%;object-fit:contain}
 .video-wrap{position:relative;display:inline-block;max-width:100%}
+.rep-media-wrap{position:relative;display:block;width:100%}
 .video-wrap video{display:block}
 .rg-item .video-wrap{display:block;width:100%;height:100%}
 .video-fs-btn{position:absolute;top:8px;left:8px;width:32px;height:32px;border-radius:8px;border:1px solid rgba(255,255,255,.35);background:rgba(0,0,0,.6);color:#fff;font-size:16px;line-height:1;display:flex;align-items:center;justify-content:center;cursor:pointer;z-index:3;padding:0}
@@ -1207,6 +1208,10 @@ function videoGoFullscreen(btn){
   if(v.requestFullscreen)v.requestFullscreen().catch(()=>{});
   else if(v.webkitEnterFullscreen)v.webkitEnterFullscreen();
   else if(v.webkitRequestFullscreen)v.webkitRequestFullscreen();
+}
+function imgGoFullscreen(btn){
+  const img=btn.previousElementSibling;
+  if(img&&img.src)openSupLightbox(img.src);
 }
 function safeUrl(value){
   // מקורות נקלטים אוטומטית, אז הכתובת אינה מהימנה. רק http/https.
@@ -2756,15 +2761,16 @@ async function openReport(id){
   // יתבלבלו בין אילוסטרציה שנוצרה ע"י AI לתמונה אמיתית מהשטח
   const aiBadge='<div class="ai-illustration-badge">⚠️ אילוסטרציה שנוצרה ע"י בינה מלאכותית — לא תמונה אמיתית</div>';
   const videoLinkHtml=m=>'<a class="rep-vlink" href="'+escapeHtml(m.href)+'" target="_blank" rel="noopener noreferrer">'+(m.url?'<img src="'+escapeHtml(m.url)+'" alt="" loading="lazy" onerror="this.remove()">':'')+'<span class="vl-play" aria-hidden="true">▶</span><span class="vl-cap">צפייה בסרטון בטלגרם ↗</span></a>';
+  const imgFsBtn='<button type="button" class="video-fs-btn" onclick="imgGoFullscreen(this)" aria-label="הגדלה למסך מלא">⛶</button>';
   const mediaItemHtml=m=>(m.type==='video_link'?videoLinkHtml(m):m.type==='video'
     ?'<video src="'+escapeHtml(m.url)+'" controls preload="metadata" playsinline onerror="this.closest(\'.rg-item,.rep-media\')&&this.remove()"></video>'
-    :'<img src="'+escapeHtml(m.url)+'" alt="" loading="lazy" onerror="this.closest(\'.rg-item,.rep-media\')&&this.remove()">')+(m.ai?aiBadge+aiNote:'');
+    :'<div class="video-wrap"><img src="'+escapeHtml(m.url)+'" alt="" loading="lazy" onerror="this.closest(\'.rg-item,.rep-media\')&&this.remove()">'+imgFsBtn+'</div>')+(m.ai?aiBadge+aiNote:'');
   let media='';
   if(mediaItems.length===1){
     const m=mediaItems[0];
     const imgHtml=(m.type==='video_link'?videoLinkHtml(m):m.type==='video'
       ?'<video class="rep-media" src="'+escapeHtml(m.url)+'" controls preload="metadata" playsinline onerror="this.remove()"></video>'
-      :'<img class="rep-media" src="'+escapeHtml(m.url)+'" alt="" loading="lazy" onerror="this.remove()">');
+      :'<div class="rep-media-wrap"><img class="rep-media" src="'+escapeHtml(m.url)+'" alt="" loading="lazy" onerror="this.remove()">'+imgFsBtn+'</div>');
     media=m.ai?('<div class="ai-media-wrap">'+imgHtml+aiBadge+'</div>'+aiNote):imgHtml;
   }else if(mediaItems.length>1){
     media='<div class="rep-gallery" id="repGallery">'
