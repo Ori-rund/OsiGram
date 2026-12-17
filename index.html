@@ -2296,7 +2296,8 @@ async function supportMsgHtml(m){
 async function renderSupportThread(target,rows){
   const box=document.querySelector(target);
   if(!box)return;
-  if(!rows.length){box.innerHTML='';return}
+  if(!rows.length){box.innerHTML='';box.style.display='none';return}
+  box.style.display='';
   const htmls=await Promise.all(rows.map(supportMsgHtml));
   box.innerHTML=htmls.join('');
   box.scrollTop=box.scrollHeight;
