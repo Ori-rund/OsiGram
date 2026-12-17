@@ -1234,7 +1234,7 @@ function formatReportBody(content){
   const before=raw.slice(0,idx).replace(/\n+$/,'');
   const after=raw.slice(idx+marker.length).trim();
   return (before?emphasizeStamps(escapeHtml(before)):'')
-    +'<span class="ai-summary-label">🤖 סיכום של הAI --&gt;</span>'
+    +'<span class="ai-summary-label">🤖 סיכום AI --&gt;</span>'
     +'<span class="ai-summary-text">'+emphasizeStamps(escapeHtml(after))+'</span>';
 }
 function reportSeverityClass(severity){return severity==='critical'||severity==='high'?'sev-high':severity==='medium'?'sev-med':'sev-low'}

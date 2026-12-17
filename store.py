@@ -659,7 +659,12 @@ def attach_source(report: dict, item: dict, *, append_note: bool = False) -> Non
             except Exception as exc:
                 summary = None
                 log.debug("תקציר AI לאירוע נכשל: %s", exc)
-        if summary:
+        if summary and summary.strip() != full_story.strip():
+            # מקור בודד בלי "עדכון (" מחזיר את אותו טקסט בדיוק (ראה
+            # relevance.summarize_event) — להדביק את זה שוב מתחת לתווית
+            # "סיכום AI" רק מכפיל את אותו משפט פעמיים על המסך, בלי שום
+            # תועלת. דלף בפועל (8g/8h/8n), דווח ע"י חבר של אורי שבדק
+            # את האתר.
             patch["content"] = f"{full_story}\n\n\nסיכום AI: {summary}"
         patch["severity"] = "low"
 
@@ -823,7 +828,9 @@ def add_closing_summary(content: str) -> str | None:
     except Exception as exc:
         log.debug("תקציר AI לאירוע נכשל: %s", exc)
         return None
-    return f"{content}\n\n\nסיכום AI: {summary}" if summary else None
+    if not summary or summary.strip() == content.strip():
+        return None
+    return f"{content}\n\n\nסיכום AI: {summary}"
 
 
 SUMMARY_QUIET_MINUTES = int(os.getenv("SUMMARY_QUIET_MINUTES", "15"))
