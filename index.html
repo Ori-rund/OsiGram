@@ -299,6 +299,7 @@ body.light .sup-msg.mine{background:#e3f6ec;border-color:#bfe6d2}
 .sup-file-btn{cursor:pointer;font-size:12px;padding:8px 12px}
 .sup-file-names{font-size:11px;color:var(--muted);flex:1;min-width:120px}
 .sup-admin-grid{display:grid;grid-template-columns:260px 1fr;gap:14px}
+#supportAdminDeleteBtns{display:flex;gap:8px;margin-bottom:10px;flex-wrap:wrap}
 .sup-thread-list{display:flex;flex-direction:column;gap:6px;max-height:520px;overflow-y:auto}
 .sup-thread-item{width:100%;text-align:right;padding:10px;border:1px solid var(--line);border-radius:9px;background:var(--panel2);cursor:pointer;font-size:12px;color:var(--text)}
 .sup-thread-item.active{border-color:var(--cyan)}
@@ -838,7 +839,7 @@ body.light .notify-msg.err{color:#8f6200}
 <div class="sup-admin-grid">
 <div id="supportThreadList" class="sup-thread-list empty">טוען פניות...</div>
 <div class="sup-admin-selected">
-<button class="ghost-btn" id="supportAdminDeleteBtn" style="display:none">מחיקת השיחה</button>
+<div id="supportAdminDeleteBtns" style="display:none"><button class="ghost-btn" id="supportAdminDeleteMineBtn">מחיקה עבורי בלבד</button><button class="ghost-btn" id="supportAdminDeleteBothBtn">מחיקה גם עבור המשתמש</button></div>
 <div id="supportAdminThread" class="sup-thread"><div class="empty">בחרו פנייה מהרשימה</div></div>
 <div class="sup-compose" id="supportAdminCompose" style="display:none">
 <textarea id="supportAdminBody" rows="3" placeholder="כתבו תשובה..."></textarea>
@@ -2330,7 +2331,12 @@ async function renderSupportThread(target,rows,viewerRole){
 async function loadSupportMessages(){
   if(!sb||!currentSession)return;
   const uid=currentSession.user.id;
-  const res=await sb.from('support_messages').select('*').eq('user_id',uid).order('created_at',{ascending:true});
+  // "מחיקת השיחה" אצל המשתמש היא מחיקה אצלו בלבד — לא מוחקת שורות
+  // בפועל, רק מסמנת זמן שממנו מציגים הודעות (ראה support_thread_clears).
+  const clearRes=await sb.from('support_thread_clears').select('cleared_at').eq('user_id',uid).eq('cleared_by','user').maybeSingle();
+  let q=sb.from('support_messages').select('*').eq('user_id',uid);
+  if(clearRes.data?.cleared_at)q=q.gt('created_at',clearRes.data.cleared_at);
+  const res=await q.order('created_at',{ascending:true});
   if(res.error){document.querySelector('#supportThread').innerHTML='<div class="empty">שגיאה בטעינת הפנייה</div>';return}
   await renderSupportThread('#supportThread',res.data||[],'user');
   // לא מסמנים "נקרא" כאן — זה נקרא גם בטעינת האתר לפני שהמשתמש בכלל
@@ -2377,8 +2383,8 @@ document.querySelector('#supportFile').addEventListener('change',e=>{
 });
 document.querySelector('#supportDeleteBtn').addEventListener('click',async()=>{
   if(!sb||!currentSession)return;
-  if(!window.confirm('למחוק את כל השיחה? לא ניתן לשחזר.'))return;
-  await sb.from('support_messages').delete().eq('user_id',currentSession.user.id);
+  if(!window.confirm('למחוק את השיחה אצלך? ההודעות יימחקו רק אצלך — התמיכה עדיין תראה את ההיסטוריה.'))return;
+  await sb.from('support_thread_clears').upsert({user_id:currentSession.user.id,cleared_by:'user',cleared_at:new Date().toISOString()});
   loadSupportMessages();
 });
 
@@ -2394,8 +2400,14 @@ async function loadSupportAdminThreads(){
   const res=await sb.from('support_messages').select('user_id,email,sender,body,media,created_at,read_by_admin').order('created_at',{ascending:true});
   const box=document.querySelector('#supportThreadList');
   if(res.error){box.innerHTML='<div class="empty">שגיאה בטעינת פניות</div>';return}
+  // "מחיקה עבורי בלבד" של מנהל מסתירה את הפנייה מהרשימה שלו עד
+  // שתגיע הודעה חדשה — לא מוחקת כלום בפועל אצל המשתמש.
+  const clearsRes=await sb.from('support_thread_clears').select('user_id,cleared_at').eq('cleared_by','admin');
+  const clearedAt={};
+  (clearsRes.data||[]).forEach(c=>{clearedAt[c.user_id]=c.cleared_at});
   const byUser={};
   (res.data||[]).forEach(m=>{
+    if(clearedAt[m.user_id]&&new Date(m.created_at)<=new Date(clearedAt[m.user_id]))return;
     const t=byUser[m.user_id]||(byUser[m.user_id]={user_id:m.user_id,email:m.email,unread:0,lastBody:'',lastAt:m.created_at});
     t.email=m.email||t.email;t.lastBody=m.body||(m.media?.length?'[מדיה]':'');t.lastAt=m.created_at;
     if(m.sender==='user'&&!m.read_by_admin)t.unread++;
@@ -2409,8 +2421,11 @@ async function selectSupportThread(userId,email){
   supportAdminSelectedUser=userId;
   document.querySelectorAll('#supportThreadList .sup-thread-item').forEach(x=>x.classList.toggle('active',x.dataset.user===userId));
   document.querySelector('#supportAdminCompose').style.display='';
-  document.querySelector('#supportAdminDeleteBtn').style.display='';
-  const res=await sb.from('support_messages').select('*').eq('user_id',userId).order('created_at',{ascending:true});
+  document.querySelector('#supportAdminDeleteBtns').style.display='';
+  const clearRes=await sb.from('support_thread_clears').select('cleared_at').eq('user_id',userId).eq('cleared_by','admin').maybeSingle();
+  let q=sb.from('support_messages').select('*').eq('user_id',userId);
+  if(clearRes.data?.cleared_at)q=q.gt('created_at',clearRes.data.cleared_at);
+  const res=await q.order('created_at',{ascending:true});
   await renderSupportThread('#supportAdminThread',res.data||[],'admin');
   await sb.from('support_messages').update({read_by_admin:true}).eq('user_id',userId).eq('sender','user').eq('read_by_admin',false);
   loadSupportAdminThreads();
@@ -2445,15 +2460,24 @@ document.querySelector('#supportAdminSendBtn').addEventListener('click',async()=
 document.querySelector('#supportAdminFile').addEventListener('change',e=>{
   document.querySelector('#supportAdminFileNames').textContent=Array.from(e.target.files||[]).map(f=>f.name).join(', ');
 });
-document.querySelector('#supportAdminDeleteBtn').addEventListener('click',async()=>{
-  if(!sb||!supportAdminSelectedUser)return;
-  if(!window.confirm('למחוק את כל השיחה עם המשתמש הזה? לא ניתן לשחזר.'))return;
-  await sb.from('support_messages').delete().eq('user_id',supportAdminSelectedUser);
+function closeSupportAdminThreadView(){
   supportAdminSelectedUser=null;
   document.querySelector('#supportAdminCompose').style.display='none';
-  document.querySelector('#supportAdminDeleteBtn').style.display='none';
+  document.querySelector('#supportAdminDeleteBtns').style.display='none';
   document.querySelector('#supportAdminThread').innerHTML='<div class="empty">בחרו פנייה מהרשימה</div>';
   loadSupportAdminThreads();
+}
+document.querySelector('#supportAdminDeleteMineBtn').addEventListener('click',async()=>{
+  if(!sb||!supportAdminSelectedUser)return;
+  if(!window.confirm('להסתיר את הפנייה הזו אצלך בלבד? היא תחזור לרשימה אם יגיע עדכון חדש מהמשתמש.'))return;
+  await sb.from('support_thread_clears').upsert({user_id:supportAdminSelectedUser,cleared_by:'admin',cleared_at:new Date().toISOString()});
+  closeSupportAdminThreadView();
+});
+document.querySelector('#supportAdminDeleteBothBtn').addEventListener('click',async()=>{
+  if(!sb||!supportAdminSelectedUser)return;
+  if(!window.confirm('למחוק את כל השיחה גם אצל המשתמש? לא ניתן לשחזר.'))return;
+  await sb.from('support_messages').delete().eq('user_id',supportAdminSelectedUser);
+  closeSupportAdminThreadView();
 });
 
 
