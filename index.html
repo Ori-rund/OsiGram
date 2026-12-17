@@ -521,18 +521,19 @@ body.light .src-when{color:#4a6b8a}
      שורה אחת קומפקטית: תפריט/חיפוש/יום-לילה מקובצים בקצה אחד, השעון
      בקצה הנגדי (טור 1fr ריק ביניהם מפריד) — כדי שתמיד יהיה מקום מסודר
      לכפתורים גם כשמתווסף כפתור חדש, בלי שהוא "נדחס" לשעון או נדרס. */
-  .top{display:flex;flex-direction:column;gap:12px;margin-bottom:16px}
+  .top{position:relative;display:flex;flex-direction:column;gap:12px;margin-bottom:16px}
   .top-actions{display:grid;grid-template-columns:auto auto auto 1fr auto;
     gap:8px;align-items:center;width:100%;margin:0;flex-wrap:nowrap}
   /* מיקום מפורש (grid-row+grid-column) לכל פריט, לא order+auto-placement —
-     כך שהשעון תמיד בטור 5 (משמאל ב-RTL) בלי תלות באלגוריתם המיקום
-     האוטומטי של הדפדפן. שורה 2: כפתור החשבון על פני כל הרוחב.
-     שורה 3: מחוון חי מימין, יציאה משמאל. */
+     כדי שלא תלוי באלגוריתם המיקום האוטומטי של הדפדפן. שורה 2: כפתור
+     החשבון על פני כל הרוחב. שורה 3: מחוון חי מימין, יציאה משמאל. */
   .top-actions #mobileMenuToggle{grid-row:1;grid-column:1}
   .top-actions #themeToggle{grid-row:1;grid-column:2}
   .top-actions #advSearchBtn{grid-row:1;grid-column:3}
-  .top-actions .live-clock{grid-row:1;grid-column:5;justify-self:end;font-size:15px;
-    min-width:0;padding:9px 12px}
+  /* השעון יוצא מזרימת ה-grid לגמרי ונצמד לפינה השמאלית-עליונה של .top —
+     אותה שורה בדיוק כמו התאריך (#headerDate, השורה הראשונה בכותרת) */
+  .top-actions .live-clock{position:absolute;top:0;left:0;font-size:13px;
+    min-width:0;padding:6px 10px;margin:0}
   .top-actions #login{grid-row:2;grid-column:1/-1;font-size:12px;padding:11px 13px;
     white-space:nowrap;overflow:hidden;text-overflow:ellipsis;justify-self:start;max-width:none}
   .top-actions .live{grid-row:3;grid-column:1/5;width:auto;margin:0;font-size:11px}
