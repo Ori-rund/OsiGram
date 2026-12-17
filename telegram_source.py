@@ -455,7 +455,10 @@ async def run() -> None:
                     log.warning("FloodWait %ss בסריקה · %s", exc.seconds, handle)
                     await asyncio.sleep(exc.seconds + 2)
                 except Exception as exc:
-                    log.debug("סריקה נכשלה · %s · %s", handle, exc)
+                    # הועלה מ-debug לזמנית warning לאבחון ערוצים
+                    # ש"שותקים" לגמרי (newsil) — חריגה כאן נבלעת בשקט
+                    # ועוצרת את כל הסבב עבור הערוץ הזה בלי שום סימן.
+                    log.warning("סריקה נכשלה · %s · %s: %s", handle, type(exc).__name__, exc)
                 await asyncio.sleep(1.2)
             if picked:
                 log.info("סריקה יזומה · %d הודעות חדשות", picked)
