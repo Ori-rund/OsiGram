@@ -946,6 +946,37 @@ _ILLUSTRATION_PROMPT = (
     "מזוהים ובלי פרצופים של אנשים אמיתיים או דמיוניים, ובלי תוכן גרפי אלים:\n"
 )
 
+# Cloudflare flux-1-schnell (בניגוד ל-Gemini) מאומן בעיקר על פרומפטים
+# באנגלית — פרומפט בעברית מתפרש חלקית/גרעוע ומוציא תמונה גנרית שלא
+# קשורה לאירוע (למשל "כפר בלילה" לדיווח על משאית שפגעה בלוח בקרה).
+# לכן ל-Cloudflare בלבד מתרגמים/מתמצתים קודם לתיאור קצר באנגלית דרך
+# אותה שרשרת AI (Groq/Gemini טקסט, לא תמונה) — אם זה נכשל, נופלים
+# חזרה לפרומפט העברי המקורי (עדיף משהו על כלום).
+_ILLUSTRATION_EN_SYSTEM_PROMPT = (
+    "You translate a short Hebrew news item into ONE short, neutral English "
+    "sentence describing the general type of scene, for a symbolic/abstract "
+    "news illustration (not a real photo). No names, no text/logos/flags, "
+    "no identifiable real people, no graphic violence. "
+    'Return strict JSON: {"image_prompt": "..."}'
+)
+
+
+def _illustration_prompt_en(title: str, content: str) -> str:
+    text = f"{title}\n{(content or '')[:400]}"
+    try:
+        result = _call_ai(text, system_prompt=_ILLUSTRATION_EN_SYSTEM_PROMPT, max_tokens=120, input_chars=600)
+    except Exception:
+        result = None
+    translated = result.get("image_prompt") if isinstance(result, dict) else None
+    if isinstance(translated, str) and translated.strip():
+        return (
+            "Symbolic, abstract news illustration (not a photo, not photorealistic) "
+            "depicting in general terms the type of event below. No text, no logos, "
+            "no identifiable flags, no real or imaginary human faces, no graphic "
+            "violence:\n" + translated.strip()
+        )
+    return _ILLUSTRATION_PROMPT + text
+
 
 def generate_event_illustration(title: str, content: str) -> bytes | None:
     """מייצר תמונת אילוסטרציה (PNG) לאירוע בלי מדיה, או None בכל מצב לא-ודאי.
@@ -966,7 +997,7 @@ def _generate_illustration_cloudflare(title: str, content: str) -> bytes | None:
     target = _target_key("cloudflare_image", CF_IMAGE_MODEL)
     if _in_cooldown(target):
         return None
-    prompt = _ILLUSTRATION_PROMPT + f"{title}\n{(content or '')[:400]}"
+    prompt = _illustration_prompt_en(title, content)
     url = f"https://api.cloudflare.com/client/v4/accounts/{CF_ACCOUNT_ID}/ai/run/{CF_IMAGE_MODEL}"
     try:
         response = httpx.post(
