@@ -826,7 +826,7 @@ def add_closing_summary(content: str) -> str | None:
     return f"{content}\n\n\nסיכום AI: {summary}" if summary else None
 
 
-SUMMARY_QUIET_MINUTES = int(os.getenv("SUMMARY_QUIET_MINUTES", "30"))
+SUMMARY_QUIET_MINUTES = int(os.getenv("SUMMARY_QUIET_MINUTES", "15"))
 SUMMARY_LOOKBACK_HOURS = 24
 SUMMARY_BATCH = 6
 SUMMARY_MAX_ATTEMPTS = 2
@@ -834,7 +834,7 @@ _summary_attempts: dict[str, int] = {}  # לכל גרסת אירוע עד 2 ני
 
 
 def summarize_quiet_reports() -> int:
-    """תקציר AI לכל אירוע שלא התעדכן SUMMARY_QUIET_MINUTES (30) דקות.
+    """תקציר AI לכל אירוע שלא התעדכן SUMMARY_QUIET_MINUTES (15) דקות.
 
     בעבר תקציר נכתב רק בסגירה (3 שעות בלי עדכון, או הודעת סגירה), ולכן עלה
     באיחור של שעות. עכשיו: חצי שעה אחרי העדכון האחרון, בלי קשר לסגירה.
