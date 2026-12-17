@@ -958,13 +958,24 @@ _ILLUSTRATION_PROMPT = (
 # סצנה קונקרטי (עצמים/פעולה/רקע) כדי לצייר משהו רלוונטי, לא קטגוריה
 # מופשטת. לכן התרגום מתבקש עכשיו על פרטים חזותיים קונקרטיים מהאירוע
 # (כלי רכב, קהל, כביש וכו'), ורק הסגנון (איור, לא תצלום) נשאר מופשט.
+#
+# לקח נוסף (17.12, דיווח על נסיון דריסה): גם עם פרטים קונקרטיים, "רכב
+# בכביש" לבד לא ממחיש כלום — יצא שיירת רכבים נוסעת בשלווה, בלי שום
+# תחושת סכנה, ובכיוון ההפוך ("לקראת הכוחות" במקום לקראת הולך רגל).
+# התיאור צריך לנקוב ב*פעולה המסוכנת עצמה* (רכב סוטה/מאיץ ישר לעבר
+# אדם/הולך רגל בצד הדרך) לא רק בעצמים שבסצנה, וגם לבקש סגנון מציאותי
+# ודרמטי (לא רך/שליו) — בלי זה המודל נוטה לצייר תמונה "בטוחה" וסטטית.
 _ILLUSTRATION_EN_SYSTEM_PROMPT = (
     "You turn a short Hebrew news item into ONE vivid English sentence (15-30 "
-    "words) describing the concrete visual scene for a news illustration: the "
-    "setting, key objects/vehicles, and action — not an abstract category. "
-    "Example: 'a car speeding through a crowd of protesters blocking a highway "
-    "at dusk, smoke in the background'. No names, no text/logos/flags, no "
-    "identifiable real people's faces, no graphic violence or gore. "
+    "words) describing the concrete visual ACTION for a dramatic, realistic "
+    "news illustration — not just objects sitting in a scene, but the specific "
+    "dangerous moment happening (e.g. a car swerving/accelerating straight "
+    "toward a pedestrian on the roadside, people scattering, a vehicle ramming "
+    "through a crowd). Example: 'a dark car swerving off the road directly "
+    "toward a pedestrian standing at the roadside, motion blur, dust kicked up, "
+    "dramatic low-angle, golden-hour light'. No names, no text/logos/flags, no "
+    "identifiable real people's faces, no graphic violence or gore (no blood, "
+    "no visible impact/contact). "
     'Return strict JSON: {"image_prompt": "..."}'
 )
 
@@ -978,10 +989,11 @@ def _illustration_prompt_en(title: str, content: str) -> str:
     translated = result.get("image_prompt") if isinstance(result, dict) else None
     if isinstance(translated, str) and translated.strip():
         return (
-            "Editorial news illustration (drawn/digital art, not a real photo) "
-            "of the following scene: " + translated.strip() + ". No text, no "
-            "logos, no flags, no real or imaginary identifiable human faces, "
-            "no graphic violence or gore."
+            "Realistic, dramatic digital illustration (painted/rendered art, "
+            "not a real photo) of the following scene: " + translated.strip() +
+            ". No text, no logos, no flags, no real or imaginary identifiable "
+            "human faces, no graphic violence, gore or blood, no visible "
+            "impact/contact between vehicle and person."
         )
     return _ILLUSTRATION_PROMPT + text
 
