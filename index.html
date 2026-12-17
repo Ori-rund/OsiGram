@@ -278,6 +278,27 @@ body.light .item p{color:#44607e}
 body.light .request-table tr:hover td{background:#f2f7fc}
 /* מצב ריק */
 .empty{font-size:12.5px;line-height:1.7;padding:34px 22px}
+/* תמיכה טכנית */
+.sup-thread{max-height:420px;overflow-y:auto;display:flex;flex-direction:column;gap:10px;padding:14px;margin-bottom:12px;border:1px solid var(--line);border-radius:10px;background:var(--panel2)}
+.sup-msg{max-width:78%;padding:9px 12px;border-radius:12px;font-size:13px;line-height:1.5;background:var(--panel);border:1px solid var(--line)}
+.sup-msg.mine{align-self:flex-start}
+.sup-msg.admin{align-self:flex-end;background:#163a2e;border-color:#1f5641}
+body.light .sup-msg.admin{background:#e3f6ec;border-color:#bfe6d2}
+.sup-msg time{display:block;margin-top:5px;font-size:10px;color:var(--muted)}
+.sup-msg .sup-media{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.sup-msg .sup-media img,.sup-msg .sup-media video{max-width:160px;max-height:160px;border-radius:8px;display:block}
+.sup-compose textarea{width:100%;resize:vertical;min-height:60px;background:var(--panel2);border:1px solid var(--line);border-radius:9px;color:var(--text);padding:10px}
+.sup-compose-row{display:flex;align-items:center;gap:10px;margin-top:8px;flex-wrap:wrap}
+.sup-file-btn{cursor:pointer;font-size:12px;padding:8px 12px}
+.sup-file-names{font-size:11px;color:var(--muted);flex:1;min-width:120px}
+.sup-admin-grid{display:grid;grid-template-columns:260px 1fr;gap:14px}
+.sup-thread-list{display:flex;flex-direction:column;gap:6px;max-height:520px;overflow-y:auto}
+.sup-thread-item{width:100%;text-align:right;padding:10px;border:1px solid var(--line);border-radius:9px;background:var(--panel2);cursor:pointer;font-size:12px;color:var(--text)}
+.sup-thread-item.active{border-color:var(--cyan)}
+.sup-thread-item b{display:block;font-size:12.5px;margin-bottom:3px}
+.sup-thread-item .sup-preview{color:var(--muted);font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block}
+.sup-thread-item .sup-unread{display:inline-block;margin-right:6px;background:var(--amber);color:#1a1200;border-radius:999px;padding:1px 7px;font-size:10px;font-weight:700}
+@media(max-width:800px){.sup-admin-grid{grid-template-columns:1fr}}
 
 .promoted-chip{padding:4px 8px;border-radius:6px;background:#4a3a12;color:#ffd77a;font-size:10.5px;font-weight:bold;white-space:nowrap}
 body.light .promoted-chip{background:#fff3d4;color:#8a6410}
@@ -754,7 +775,7 @@ body.light .notify-msg.err{color:#8f6200}
 <body class="app-locked">
 <a href="#mainContent" class="skip-link">דילוג לתוכן הראשי</a><div id="mobileOverlay"></div><div class="site-gate" id="siteGate"><div class="gate-box"><div class="mark" aria-label="OsiGram logo"><img src="/assets/logo-mark-96.png" alt="" width="38" height="38"></div><h1>ברוכים הבאים למערכת ה-OsiGram</h1><p class="welcome-text">להתחברות באמצעות Google לחצו כאן</p><p class="welcome-text" id="shareGateMsg" style="display:none">אנא הרשם למערכת כדי לצפות בדיווח זה</p><div class="pending-box"><p>בקשת הגישה שלך נשלחה למנהל והיא ממתינה לאישור.</p><button class="close-btn" id="gateSignOut">יציאה</button></div><button class="google-btn" id="gateGoogleBtn">הירשם באמצעות Google</button><p class="gate-note">הגישה לתוכן האתר מוגבלת למשתמשים מאושרים בלבד.</p></div></div>
 <div class="shell">
-<aside class="sidebar"><a class="brand" href="/" style="text-decoration:none;color:inherit"><div class="mark" aria-label="OsiGram logo"><img src="/assets/logo-mark-96.png" alt="" width="64" height="64"></div><div><b><bdi class="osi">OsiGram</bdi></b><small>איסוף דיווחים ומקורות מהטלגרם.</small></div></a><div class="nav-title">ניווט ראשי</div><nav class="nav" aria-label="ניווט ראשי"><button id="homeNav" type="button"><svg class="nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 10.5 12 3l8.5 7.5"/><path d="M5.5 9v10a1 1 0 0 0 1 1h11a1 1 0 0 0 1-1V9"/><path d="M9.5 20v-6h5v6"/></svg><span>בית</span></button><button class="active" data-view="overview"><svg class="nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7.5" height="8.5" rx="1.6"/><rect x="13.5" y="3" width="7.5" height="5" rx="1.6"/><rect x="3" y="14.5" width="7.5" height="6.5" rx="1.6"/><rect x="13.5" y="11" width="7.5" height="10" rx="1.6"/></svg><span>סקירה כללית</span></button><button data-view="map"><svg class="nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s7-5.7 7-11a7 7 0 1 0-14 0c0 5.3 7 11 7 11Z"/><circle cx="12" cy="10" r="2.6"/></svg><span>מפה + אירועים</span><span class="count" id="navMapCount">0</span></button><button id="allReportsNav" class="reports-nav"><svg class="nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7.5 3.5h9a1.5 1.5 0 0 1 1.5 1.5v14a1.5 1.5 0 0 1-1.5 1.5h-9A1.5 1.5 0 0 1 6 19V5a1.5 1.5 0 0 1 1.5-1.5Z"/><path d="M9.2 8h5.6M9.2 11.5h5.6M9.2 15h3.4"/></svg><span>כל הדיווחים</span></button><button id="adminSettings" class="admin-nav" data-view="settingsPanel"><svg class="nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h9M17 7h3M4 12h3M11 12h9M4 17h7M15 17h5"/><circle cx="15" cy="7" r="2.1"/><circle cx="9" cy="12" r="2.1"/><circle cx="13" cy="17" r="2.1"/></svg><span>הגדרות תצוגה</span></button><button id="sourcesAdminNav" class="admin-nav" data-view="sourcesAdmin"><svg class="nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="5.5" cy="12" r="2.4"/><circle cx="18.5" cy="6" r="2.4"/><circle cx="18.5" cy="18" r="2.4"/><path d="M7.7 11 16.3 6.9M7.7 13l8.6 4.1"/></svg><span>ניהול מקורות</span></button><button id="healthNav" class="admin-nav" data-view="healthPanel"><svg class="nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12h4l2.2-5.4 3.6 11L15.4 12H21"/></svg><span>סטטיסטיקה</span></button><button id="adminNav" class="admin-nav" data-view="adminPanel"><svg class="nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="8" cy="12" r="3.6"/><path d="M11.6 12H21M18 12v3.2M15 12v2.4"/></svg><span>ניהול בקשות גישה</span></button><button id="ownerNav" class="admin-nav" data-view="adminSettingsPanel"><svg class="nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2.8 19.5 6v5.2c0 4.5-3.1 8.2-7.5 10-4.4-1.8-7.5-5.5-7.5-10V6L12 2.8Z"/><path d="M9.2 12.2l2 2 3.7-4"/></svg><span>הגדרות מנהל</span></button></nav><div class="side-foot"><span id="telegramStatus" class="tg-status tg-unknown status-side">בודק חיבור לטלגרם...</span><span id="aiStatus" class="tg-status tg-unknown status-side">בודק סטטוס AI...</span><div class="account"><div class="avatar" id="sideAvatar">·</div><div class="account-info"><b id="sideAccountName">מתחבר...</b><small id="sideAccountRole"></small></div><button id="sideSignOut" class="side-signout" type="button" title="יציאה" aria-label="יציאה" style="display:none" onclick="signOut()">יציאה</button></div></div></aside>
+<aside class="sidebar"><a class="brand" href="/" style="text-decoration:none;color:inherit"><div class="mark" aria-label="OsiGram logo"><img src="/assets/logo-mark-96.png" alt="" width="64" height="64"></div><div><b><bdi class="osi">OsiGram</bdi></b><small>איסוף דיווחים ומקורות מהטלגרם.</small></div></a><div class="nav-title">ניווט ראשי</div><nav class="nav" aria-label="ניווט ראשי"><button id="homeNav" type="button"><svg class="nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 10.5 12 3l8.5 7.5"/><path d="M5.5 9v10a1 1 0 0 0 1 1h11a1 1 0 0 0 1-1V9"/><path d="M9.5 20v-6h5v6"/></svg><span>בית</span></button><button class="active" data-view="overview"><svg class="nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7.5" height="8.5" rx="1.6"/><rect x="13.5" y="3" width="7.5" height="5" rx="1.6"/><rect x="3" y="14.5" width="7.5" height="6.5" rx="1.6"/><rect x="13.5" y="11" width="7.5" height="10" rx="1.6"/></svg><span>סקירה כללית</span></button><button data-view="map"><svg class="nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s7-5.7 7-11a7 7 0 1 0-14 0c0 5.3 7 11 7 11Z"/><circle cx="12" cy="10" r="2.6"/></svg><span>מפה + אירועים</span><span class="count" id="navMapCount">0</span></button><button id="allReportsNav" class="reports-nav"><svg class="nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7.5 3.5h9a1.5 1.5 0 0 1 1.5 1.5v14a1.5 1.5 0 0 1-1.5 1.5h-9A1.5 1.5 0 0 1 6 19V5a1.5 1.5 0 0 1 1.5-1.5Z"/><path d="M9.2 8h5.6M9.2 11.5h5.6M9.2 15h3.4"/></svg><span>כל הדיווחים</span></button><button id="adminSettings" class="admin-nav" data-view="settingsPanel"><svg class="nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h9M17 7h3M4 12h3M11 12h9M4 17h7M15 17h5"/><circle cx="15" cy="7" r="2.1"/><circle cx="9" cy="12" r="2.1"/><circle cx="13" cy="17" r="2.1"/></svg><span>הגדרות תצוגה</span></button><button id="sourcesAdminNav" class="admin-nav" data-view="sourcesAdmin"><svg class="nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="5.5" cy="12" r="2.4"/><circle cx="18.5" cy="6" r="2.4"/><circle cx="18.5" cy="18" r="2.4"/><path d="M7.7 11 16.3 6.9M7.7 13l8.6 4.1"/></svg><span>ניהול מקורות</span></button><button id="healthNav" class="admin-nav" data-view="healthPanel"><svg class="nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12h4l2.2-5.4 3.6 11L15.4 12H21"/></svg><span>סטטיסטיקה</span></button><button id="supportNav" class="admin-nav" data-view="supportPanel"><svg class="nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21a9 9 0 1 0-6.3-2.6L4 21l3-.9A8.96 8.96 0 0 0 12 21Z"/><path d="M9 11.5h6M9 14.5h4"/></svg><span>תמיכה טכנית</span><span class="count" id="navSupportCount" style="display:none">0</span></button><button id="adminNav" class="admin-nav" data-view="adminPanel"><svg class="nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="8" cy="12" r="3.6"/><path d="M11.6 12H21M18 12v3.2M15 12v2.4"/></svg><span>ניהול בקשות גישה</span></button><button id="supportAdminNav" class="admin-nav" data-view="supportAdminPanel"><svg class="nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21a9 9 0 1 0-6.3-2.6L4 21l3-.9A8.96 8.96 0 0 0 12 21Z"/><path d="M9 11.5h6M9 14.5h4"/></svg><span>פניות הקהל</span><span class="count" id="navSupportAdminCount" style="display:none">0</span></button><button id="ownerNav" class="admin-nav" data-view="adminSettingsPanel"><svg class="nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2.8 19.5 6v5.2c0 4.5-3.1 8.2-7.5 10-4.4-1.8-7.5-5.5-7.5-10V6L12 2.8Z"/><path d="M9.2 12.2l2 2 3.7-4"/></svg><span>הגדרות מנהל</span></button></nav><div class="side-foot"><span id="telegramStatus" class="tg-status tg-unknown status-side">בודק חיבור לטלגרם...</span><span id="aiStatus" class="tg-status tg-unknown status-side">בודק סטטוס AI...</span><div class="account"><div class="avatar" id="sideAvatar">·</div><div class="account-info"><b id="sideAccountName">מתחבר...</b><small id="sideAccountRole"></small></div><button id="sideSignOut" class="side-signout" type="button" title="יציאה" aria-label="יציאה" style="display:none" onclick="signOut()">יציאה</button></div></div></aside>
 <main class="main" id="mainContent" role="main"><header class="top"><div><div class="eyebrow" id="headerDate">טוען תאריך...</div><h1 id="greetingTitle">ברוכים הבאים</h1><div class="sub">כל הדיווחים ישירות מהטלגרם - במפורט ובמסודר. 😎</div></div><div class="top-actions"><button id="mobileMenuToggle" class="theme-btn" aria-label="פתיחת תפריט">☰</button><div class="live"><i class="dot"></i> מתעדכן בזמן אמת</div><span id="telegramStatusTop" class="tg-status tg-unknown status-top">בודק חיבור לטלגרם...</span><span id="aiStatusTop" class="tg-status tg-unknown status-top">בודק סטטוס AI...</span><span id="userEmail" class="user-email"></span><div class="top-account"><div class="top-account-row"><button class="theme-btn" id="themeToggle" aria-label="החלפת תצוגת יום ולילה" title="מעבר לתצוגת יום">☀️</button><button class="primary" id="login">התחברות מאובטחת</button><button class="pill" id="logout" style="display:none">יציאה</button></div><div class="clock-card" aria-label="שעה ותאריך"><span id="liveDate" class="live-date"></span><span id="liveClock" class="live-clock">--:--:--</span></div></div></div></header>
 <section class="grid-kpi" id="overview"><div class="card kpi"><div class="label">אירועים · 24 שעות</div><div class="num" id="kpiReports">—</div><div class="trend" id="kpiReportsSub">טוען</div></div><div class="card kpi"><div class="label">דיווחים</div><div class="num" id="kpiDispatches">—</div><div class="trend" id="kpiDispatchesSub">טוען</div></div><div class="card kpi"><div class="label">מקורות פעילים</div><div class="num" id="kpiSources">—</div><div class="trend" id="kpiSourcesSub">טוען</div></div><div class="card kpi"><div class="label">אירועים מאומתים</div><div class="num" id="kpiVerified">—</div><div class="trend" id="kpiVerifiedSub">שני מקורות ומעלה</div></div></section>
 <section class="layout"><div class="card map locked is-locked" id="map"><div class="locked-cover"><div><b>הגישה לדיווחים מוגנת</b><span>יש להתחבר באמצעות Google כדי לצפות במפה ובדיווחים.</span><button class="primary" onclick="openAuth()">התחברות באמצעות Google</button></div></div><div class="card-head"><h2>תמונת מצב • מפת ישראל</h2><span class="map-live-badge"><i class="dot"></i> <span id="mapLiveStatus">LIVE</span></span></div><div id="leafletMap" class="leaflet-map"></div><div class="map-alert-panel" id="mapAlertPanel"><h3><span>מוקדים מרכזיים</span><button id="toggleMapAlerts" class="map-panel-toggle" aria-label="הסתרת מוקדים">הסתרת מוקדים</button></h3><div id="mapAlertRows"><div class="map-alert-row"><div><small>אין דיווחים עם מיקום כרגע</small></div></div></div></div><div class="map-attribution">מפה: OpenStreetMap</div></div>
@@ -797,7 +818,26 @@ body.light .notify-msg.err{color:#8f6200}
 </div><div id="sourceList" class="empty">טוען מקורות...</div></section>
 <section class="card admin-panel" id="healthPanel"><div class="card-head"><h2>סטטיסטיקה</h2><button class="pill" id="allStatsBtn" style="display:none">לסטטיסטיקה המלאה</button><button class="pill" id="refreshHealth">רענון</button></div>
 <div id="healthBody" class="empty">טוען...</div></section>
+<section class="card admin-panel" id="supportPanel"><div class="card-head"><h2>תמיכה טכנית</h2><span id="supportStatusMsg"></span></div>
+<div id="supportThread" class="sup-thread"><div class="empty">טוען פנייה...</div></div>
+<div class="sup-compose">
+<textarea id="supportBody" rows="3" placeholder="כתבו כאן את הבעיה או השאלה שלכם..."></textarea>
+<div class="sup-compose-row"><label class="ghost-btn sup-file-btn" for="supportFile">📎 צירוף מדיה</label><input type="file" id="supportFile" accept="image/*,video/*" multiple hidden><span id="supportFileNames" class="sup-file-names"></span><button class="primary" id="supportSendBtn">שליחה</button></div>
+<div id="supportMsg" class="add-msg"></div>
+</div></section>
 <section class="card admin-panel" id="adminPanel"><div class="card-head"><h2>ניהול בקשות גישה</h2><span id="requestCount">טוען...</span><button class="pill" id="allRequestsBtn" style="display:none">כל הבקשות</button></div><div id="requestList" class="empty">טוען בקשות...</div></section>
+<section class="card admin-panel" id="supportAdminPanel"><div class="card-head"><h2>פניות הקהל</h2><span id="supportAdminCount">טוען...</span></div>
+<div class="sup-admin-grid">
+<div id="supportThreadList" class="sup-thread-list empty">טוען פניות...</div>
+<div class="sup-admin-selected">
+<div id="supportAdminThread" class="sup-thread"><div class="empty">בחרו פנייה מהרשימה</div></div>
+<div class="sup-compose" id="supportAdminCompose" style="display:none">
+<textarea id="supportAdminBody" rows="3" placeholder="כתבו תשובה..."></textarea>
+<div class="sup-compose-row"><label class="ghost-btn sup-file-btn" for="supportAdminFile">📎 צירוף מדיה</label><input type="file" id="supportAdminFile" accept="image/*,video/*" multiple hidden><span id="supportAdminFileNames" class="sup-file-names"></span><button class="primary" id="supportAdminSendBtn">שליחת תשובה</button></div>
+<div id="supportAdminMsg" class="add-msg"></div>
+</div>
+</div>
+</div></section>
 <section class="card admin-panel" id="adminSettingsPanel"><div class="card-head"><h2>הגדרות מנהל</h2><span id="adminsCount">טוען...</span></div>
 <div class="adm-sub">מנהלים נוכחיים</div>
 <div id="adminsList" class="empty">טוען...</div>
@@ -942,7 +982,7 @@ async function updateAuth(){
   }
   document.querySelector('#sideSignOut').style.display='inline-block';
   const adminCheck=await sb.rpc('is_admin');
-  if(adminCheck.data===true){isAdminUser=true;setProtected(false);setAppState('');const roleRes=await sb.rpc('my_admin_role');currentAdminRole=roleRes.data==='owner'?'owner':'admin';const roleLabel=currentAdminRole==='owner'?'בעלים מחובר':'מנהל מחובר';document.body.classList.toggle('is-owner',currentAdminRole==='owner');document.querySelector('#login').textContent='✓ '+roleLabel;document.querySelector('#sideAccountRole').textContent=roleLabel;document.querySelector('#adminNav').classList.add('show');document.querySelector('#ownerNav').classList.add('show');document.querySelector('#adminSettingsPanel').classList.add('show');loadAdminSettings();document.querySelector('#sourcesAdmin').classList.add('show');document.querySelector('#sourcesAdminNav').classList.add('show');document.querySelector('#adminPanel').classList.add('show');document.querySelector('#telegramStatus').classList.add('tg-visible');document.querySelector('#telegramStatusTop').classList.add('tg-visible');document.querySelector('#aiStatus').classList.add('tg-visible');document.querySelector('#aiStatusTop').classList.add('tg-visible');initTelegramStatus();initAiStatus();showSharedPanels();closeAuth();loadSources();loadAdminRequests();loadReports();subscribeReports();authCheckInProgress=false;return}
+  if(adminCheck.data===true){isAdminUser=true;setProtected(false);setAppState('');const roleRes=await sb.rpc('my_admin_role');currentAdminRole=roleRes.data==='owner'?'owner':'admin';const roleLabel=currentAdminRole==='owner'?'בעלים מחובר':'מנהל מחובר';document.body.classList.toggle('is-owner',currentAdminRole==='owner');document.querySelector('#login').textContent='✓ '+roleLabel;document.querySelector('#sideAccountRole').textContent=roleLabel;document.querySelector('#adminNav').classList.add('show');document.querySelector('#ownerNav').classList.add('show');document.querySelector('#adminSettingsPanel').classList.add('show');loadAdminSettings();document.querySelector('#sourcesAdmin').classList.add('show');document.querySelector('#sourcesAdminNav').classList.add('show');document.querySelector('#adminPanel').classList.add('show');document.querySelector('#supportAdminNav').classList.add('show');document.querySelector('#supportAdminPanel').classList.add('show');loadSupportAdminThreads();subscribeSupportAdmin();document.querySelector('#telegramStatus').classList.add('tg-visible');document.querySelector('#telegramStatusTop').classList.add('tg-visible');document.querySelector('#aiStatus').classList.add('tg-visible');document.querySelector('#aiStatusTop').classList.add('tg-visible');initTelegramStatus();initAiStatus();showSharedPanels();closeAuth();loadSources();loadAdminRequests();loadReports();subscribeReports();authCheckInProgress=false;return}
   const accessCheck=await sb.rpc('has_access');
   if(accessCheck.data===true){isAdminUser=false;setProtected(false);setAppState('');document.querySelector('#login').textContent='✓ גישה מאושרת';document.querySelector('#sideAccountRole').textContent='גישה מאושרת';showSharedPanels();closeAuth();loadReports();subscribeReports();authCheckInProgress=false;return}
   let request=await sb.from('access_requests').select('status').eq('user_id',user.id).maybeSingle();
@@ -1838,7 +1878,7 @@ const navObserver=new IntersectionObserver(entries=>{
     markNavActive(document.querySelector('.nav button[data-view="'+e.target.id+'"]'));
   });
 },{rootMargin:'-20% 0px -70% 0px'});
-['overview','map','healthPanel','settingsPanel','sourcesAdmin','adminPanel','adminSettingsPanel'].forEach(id=>{
+['overview','map','healthPanel','settingsPanel','sourcesAdmin','adminPanel','adminSettingsPanel','supportPanel','supportAdminPanel'].forEach(id=>{
   const el=document.getElementById(id);if(el)navObserver.observe(el);
 });
 window.addEventListener('scroll',()=>{if(window.scrollY<=10)markNavActive(document.querySelector('#homeNav'))},{passive:true});
@@ -2208,7 +2248,154 @@ function showSharedPanels(){
   document.querySelector('#healthPanel').classList.add('show');
   document.querySelector('#healthNav').classList.add('show');
   loadHealth();
+  document.querySelector('#supportNav').classList.add('show');
+  document.querySelector('#supportPanel').classList.add('show');
+  loadSupportMessages();
+  subscribeSupport();
 }
+
+/* ─────────── תמיכה טכנית ─────────── */
+const SUPPORT_BUCKET='support-media';
+let supportChannel=null, supportAdminChannel=null, supportAdminSelectedUser=null;
+
+// מעלה קבצים ל-storage תחת תיקיית בעל הפנייה (לא בהכרח המעלה —
+// כשמנהל עונה, התיקייה היא עדיין של המשתמש, כדי שה-RLS (שקוראת
+// לפי תיקייה=auth.uid() או is_admin()) תאפשר למשתמש לראות את זה).
+async function uploadSupportFiles(files,ownerId){
+  const out=[];
+  for(const f of files){
+    const path=ownerId+'/'+Date.now()+'_'+Math.random().toString(36).slice(2,7)+'_'+f.name.replace(/[^\w.\-]+/g,'_');
+    const up=await sb.storage.from(SUPPORT_BUCKET).upload(path,f,{upsert:false});
+    if(up.error)continue;
+    out.push({path,type:f.type.startsWith('video')?'video':'image',name:f.name});
+  }
+  return out;
+}
+async function resolveSupportMedia(media){
+  if(!media||!media.length)return[];
+  const out=[];
+  for(const m of media){
+    const signed=await sb.storage.from(SUPPORT_BUCKET).createSignedUrl(m.path,3600);
+    if(signed.data?.signedUrl)out.push({url:signed.data.signedUrl,type:m.type});
+  }
+  return out;
+}
+async function supportMsgHtml(m){
+  const mediaResolved=await resolveSupportMedia(m.media);
+  const mediaHtml=mediaResolved.length?'<div class="sup-media">'+mediaResolved.map(x=>x.type==='video'
+    ?'<video src="'+x.url+'" controls></video>'
+    :'<img src="'+x.url+'" loading="lazy">').join('')+'</div>':'';
+  const body=m.body?'<div>'+escapeHtml(m.body).replace(/\n/g,'<br>')+'</div>':'';
+  return '<div class="sup-msg '+(m.sender==='admin'?'admin':'mine')+'">'+body+mediaHtml+'<time>'+timeAgo(m.created_at)+'</time></div>';
+}
+async function renderSupportThread(target,rows){
+  const box=document.querySelector(target);
+  if(!box)return;
+  if(!rows.length){box.innerHTML='<div class="empty">אין הודעות עדיין — כתבו לנו מה קרה ונחזור אליכם.</div>';return}
+  const htmls=await Promise.all(rows.map(supportMsgHtml));
+  box.innerHTML=htmls.join('');
+  box.scrollTop=box.scrollHeight;
+}
+async function loadSupportMessages(){
+  if(!sb||!currentSession)return;
+  const uid=currentSession.user.id;
+  const res=await sb.from('support_messages').select('*').eq('user_id',uid).order('created_at',{ascending:true});
+  if(res.error){document.querySelector('#supportThread').innerHTML='<div class="empty">שגיאה בטעינת הפנייה</div>';return}
+  await renderSupportThread('#supportThread',res.data||[]);
+  const unread=(res.data||[]).filter(m=>m.sender==='admin'&&!m.read_by_user);
+  if(unread.length)await sb.from('support_messages').update({read_by_user:true}).eq('user_id',uid).eq('sender','admin').eq('read_by_user',false);
+}
+function subscribeSupport(){
+  if(!sb||supportChannel||!currentSession)return;
+  const uid=currentSession.user.id;
+  supportChannel=sb.channel('support-live-'+uid)
+    .on('postgres_changes',{event:'*',schema:'public',table:'support_messages',filter:'user_id=eq.'+uid},()=>loadSupportMessages())
+    .subscribe();
+}
+document.querySelector('#supportSendBtn').addEventListener('click',async()=>{
+  if(!sb||!currentSession)return;
+  const msgEl=document.querySelector('#supportMsg');
+  const bodyEl=document.querySelector('#supportBody');
+  const fileEl=document.querySelector('#supportFile');
+  const body=bodyEl.value.trim();
+  const files=Array.from(fileEl.files||[]);
+  if(!body&&!files.length){msgEl.textContent='כתבו הודעה או צרפו מדיה';return}
+  const btn=document.querySelector('#supportSendBtn');
+  btn.disabled=true;msgEl.textContent='שולח...';
+  const media=await uploadSupportFiles(files,currentSession.user.id);
+  const ins=await sb.from('support_messages').insert({user_id:currentSession.user.id,email:currentSession.user.email,sender:'user',body,media});
+  btn.disabled=false;
+  if(ins.error){msgEl.textContent='שליחה נכשלה, נסו שוב';return}
+  bodyEl.value='';fileEl.value='';document.querySelector('#supportFileNames').textContent='';
+  msgEl.textContent='נשלח ✓';setTimeout(()=>{msgEl.textContent=''},2500);
+  loadSupportMessages();
+});
+document.querySelector('#supportFile').addEventListener('change',e=>{
+  document.querySelector('#supportFileNames').textContent=Array.from(e.target.files||[]).map(f=>f.name).join(', ');
+});
+
+/* תמיכה טכנית — צד מנהל: "פניות הקהל" */
+function supportThreadItemHtml(t){
+  return '<button type="button" class="sup-thread-item'+(t.user_id===supportAdminSelectedUser?' active':'')+'" data-user="'+t.user_id+'" data-email="'+escapeHtml(t.email||'')+'">'
+    +(t.unread?'<span class="sup-unread">'+t.unread+'</span>':'')
+    +'<b>'+escapeHtml(t.email||'משתמש')+'</b>'
+    +'<span class="sup-preview">'+escapeHtml((t.lastBody||'[מדיה]').slice(0,60))+'</span></button>';
+}
+async function loadSupportAdminThreads(){
+  if(!sb||!isAdminUser)return;
+  const res=await sb.from('support_messages').select('user_id,email,sender,body,media,created_at,read_by_admin').order('created_at',{ascending:true});
+  const box=document.querySelector('#supportThreadList');
+  if(res.error){box.innerHTML='<div class="empty">שגיאה בטעינת פניות</div>';return}
+  const byUser={};
+  (res.data||[]).forEach(m=>{
+    const t=byUser[m.user_id]||(byUser[m.user_id]={user_id:m.user_id,email:m.email,unread:0,lastBody:'',lastAt:m.created_at});
+    t.email=m.email||t.email;t.lastBody=m.body||(m.media?.length?'[מדיה]':'');t.lastAt=m.created_at;
+    if(m.sender==='user'&&!m.read_by_admin)t.unread++;
+  });
+  const rows=Object.values(byUser).sort((a,b)=>new Date(b.lastAt)-new Date(a.lastAt));
+  document.querySelector('#supportAdminCount').textContent=rows.length+' פניות';
+  box.innerHTML=rows.length?rows.map(supportThreadItemHtml).join(''):'<div class="empty">אין פניות עדיין</div>';
+  box.querySelectorAll('[data-user]').forEach(btn=>btn.onclick=()=>selectSupportThread(btn.dataset.user,btn.dataset.email));
+}
+async function selectSupportThread(userId,email){
+  supportAdminSelectedUser=userId;
+  document.querySelectorAll('#supportThreadList .sup-thread-item').forEach(x=>x.classList.toggle('active',x.dataset.user===userId));
+  document.querySelector('#supportAdminCompose').style.display='';
+  const res=await sb.from('support_messages').select('*').eq('user_id',userId).order('created_at',{ascending:true});
+  await renderSupportThread('#supportAdminThread',res.data||[]);
+  await sb.from('support_messages').update({read_by_admin:true}).eq('user_id',userId).eq('sender','user').eq('read_by_admin',false);
+  loadSupportAdminThreads();
+}
+function subscribeSupportAdmin(){
+  if(!sb||supportAdminChannel||!isAdminUser)return;
+  supportAdminChannel=sb.channel('support-admin-live')
+    .on('postgres_changes',{event:'*',schema:'public',table:'support_messages'},payload=>{
+      loadSupportAdminThreads();
+      if(payload.new&&payload.new.user_id===supportAdminSelectedUser)selectSupportThread(supportAdminSelectedUser,payload.new.email);
+    })
+    .subscribe();
+}
+document.querySelector('#supportAdminSendBtn').addEventListener('click',async()=>{
+  if(!sb||!supportAdminSelectedUser)return;
+  const msgEl=document.querySelector('#supportAdminMsg');
+  const bodyEl=document.querySelector('#supportAdminBody');
+  const fileEl=document.querySelector('#supportAdminFile');
+  const body=bodyEl.value.trim();
+  const files=Array.from(fileEl.files||[]);
+  if(!body&&!files.length){msgEl.textContent='כתבו תשובה או צרפו מדיה';return}
+  const btn=document.querySelector('#supportAdminSendBtn');
+  btn.disabled=true;msgEl.textContent='שולח...';
+  const media=await uploadSupportFiles(files,supportAdminSelectedUser);
+  const ins=await sb.from('support_messages').insert({user_id:supportAdminSelectedUser,sender:'admin',body,media,read_by_admin:true});
+  btn.disabled=false;
+  if(ins.error){msgEl.textContent='שליחה נכשלה, נסו שוב';return}
+  bodyEl.value='';fileEl.value='';document.querySelector('#supportAdminFileNames').textContent='';
+  msgEl.textContent='נשלח ✓';setTimeout(()=>{msgEl.textContent=''},2500);
+  selectSupportThread(supportAdminSelectedUser);
+});
+document.querySelector('#supportAdminFile').addEventListener('change',e=>{
+  document.querySelector('#supportAdminFileNames').textContent=Array.from(e.target.files||[]).map(f=>f.name).join(', ');
+});
 
 
 /* ─────────── דיווח מלא ─────────── */
