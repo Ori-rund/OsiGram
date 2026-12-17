@@ -289,6 +289,7 @@ body.light .sup-msg.admin{background:#e3f6ec;border-color:#bfe6d2}
 .sup-msg .sup-media img,.sup-msg .sup-media video{max-width:160px;max-height:160px;border-radius:8px;display:block}
 .sup-compose textarea{width:100%;resize:vertical;min-height:60px;background:var(--panel2);border:1px solid var(--line);border-radius:9px;color:var(--text);padding:10px}
 .sup-compose-row{display:flex;align-items:center;gap:10px;margin-top:8px;flex-wrap:wrap}
+.sup-compose-row-attach{justify-content:center}
 .sup-file-btn{cursor:pointer;font-size:12px;padding:8px 12px}
 .sup-file-names{font-size:11px;color:var(--muted);flex:1;min-width:120px}
 .sup-admin-grid{display:grid;grid-template-columns:260px 1fr;gap:14px}
@@ -822,7 +823,8 @@ body.light .notify-msg.err{color:#8f6200}
 <div id="supportThread" class="sup-thread"><div class="empty">טוען פנייה...</div></div>
 <div class="sup-compose">
 <textarea id="supportBody" rows="3" placeholder="כתבו כאן את הבעיה או השאלה שלכם..."></textarea>
-<div class="sup-compose-row"><label class="ghost-btn sup-file-btn" for="supportFile">📎 צירוף מדיה</label><input type="file" id="supportFile" accept="image/*,video/*" multiple hidden><span id="supportFileNames" class="sup-file-names"></span><button class="primary" id="supportSendBtn">שליחה</button></div>
+<div class="sup-compose-row sup-compose-row-attach"><label class="ghost-btn sup-file-btn" for="supportFile">📎 צירוף מדיה</label><input type="file" id="supportFile" accept="image/*,video/*" multiple hidden></div>
+<div class="sup-compose-row"><span id="supportFileNames" class="sup-file-names"></span><button class="primary" id="supportSendBtn">שליחה</button></div>
 <div id="supportMsg" class="add-msg"></div>
 </div></section>
 <section class="card admin-panel" id="adminPanel"><div class="card-head"><h2>ניהול בקשות גישה</h2><span id="requestCount">טוען...</span><button class="pill" id="allRequestsBtn" style="display:none">כל הבקשות</button></div><div id="requestList" class="empty">טוען בקשות...</div></section>
@@ -833,7 +835,8 @@ body.light .notify-msg.err{color:#8f6200}
 <div id="supportAdminThread" class="sup-thread"><div class="empty">בחרו פנייה מהרשימה</div></div>
 <div class="sup-compose" id="supportAdminCompose" style="display:none">
 <textarea id="supportAdminBody" rows="3" placeholder="כתבו תשובה..."></textarea>
-<div class="sup-compose-row"><label class="ghost-btn sup-file-btn" for="supportAdminFile">📎 צירוף מדיה</label><input type="file" id="supportAdminFile" accept="image/*,video/*" multiple hidden><span id="supportAdminFileNames" class="sup-file-names"></span><button class="primary" id="supportAdminSendBtn">שליחת תשובה</button></div>
+<div class="sup-compose-row sup-compose-row-attach"><label class="ghost-btn sup-file-btn" for="supportAdminFile">📎 צירוף מדיה</label><input type="file" id="supportAdminFile" accept="image/*,video/*" multiple hidden></div>
+<div class="sup-compose-row"><span id="supportAdminFileNames" class="sup-file-names"></span><button class="primary" id="supportAdminSendBtn">שליחת תשובה</button></div>
 <div id="supportAdminMsg" class="add-msg"></div>
 </div>
 </div>
@@ -1861,6 +1864,7 @@ document.querySelectorAll('.nav button[data-view]').forEach(b=>b.onclick=()=>{
   if(!el)return;
   el.scrollIntoView({behavior:'smooth',block:'start'});
   el.classList.add('nav-flash');setTimeout(()=>el.classList.remove('nav-flash'),1400);
+  if(b.dataset.view==='supportPanel')markSupportMessagesRead();
 });
 document.querySelector('#homeNav').onclick=()=>{closeMobileMenu();window.scrollTo({top:0,behavior:'smooth'})};
 // התפריט מסמן לבד איזה אזור על המסך
@@ -1876,6 +1880,7 @@ const navObserver=new IntersectionObserver(entries=>{
     // אותו חלק עליון של המסך ותמיד "נכנסת לתצוגה" ראשונה).
     if(e.target.id==='overview'&&window.scrollY<=10){markNavActive(document.querySelector('#homeNav'));return}
     markNavActive(document.querySelector('.nav button[data-view="'+e.target.id+'"]'));
+    if(e.target.id==='supportPanel')markSupportMessagesRead();
   });
 },{rootMargin:'-20% 0px -70% 0px'});
 ['overview','map','healthPanel','settingsPanel','sourcesAdmin','adminPanel','adminSettingsPanel','supportPanel','supportAdminPanel'].forEach(id=>{
@@ -2291,7 +2296,7 @@ async function supportMsgHtml(m){
 async function renderSupportThread(target,rows){
   const box=document.querySelector(target);
   if(!box)return;
-  if(!rows.length){box.innerHTML='<div class="empty">אין הודעות עדיין — כתבו לנו מה קרה ונחזור אליכם.</div>';return}
+  if(!rows.length){box.innerHTML='';return}
   const htmls=await Promise.all(rows.map(supportMsgHtml));
   box.innerHTML=htmls.join('');
   box.scrollTop=box.scrollHeight;
@@ -2302,8 +2307,19 @@ async function loadSupportMessages(){
   const res=await sb.from('support_messages').select('*').eq('user_id',uid).order('created_at',{ascending:true});
   if(res.error){document.querySelector('#supportThread').innerHTML='<div class="empty">שגיאה בטעינת הפנייה</div>';return}
   await renderSupportThread('#supportThread',res.data||[]);
-  const unread=(res.data||[]).filter(m=>m.sender==='admin'&&!m.read_by_user);
-  if(unread.length)await sb.from('support_messages').update({read_by_user:true}).eq('user_id',uid).eq('sender','admin').eq('read_by_user',false);
+  // לא מסמנים "נקרא" כאן — זה נקרא גם בטעינת האתר לפני שהמשתמש בכלל
+  // ראה את המסך. הסימון קורה רק כש-markSupportMessagesRead נקרא בפועל
+  // (לחיצה על "תמיכה טכנית" בתפריט, או גלילה אליו).
+  const unread=(res.data||[]).filter(m=>m.sender==='admin'&&!m.read_by_user).length;
+  const badge=document.querySelector('#navSupportCount');
+  if(badge){badge.textContent=unread;badge.style.display=unread?'':'none'}
+}
+async function markSupportMessagesRead(){
+  if(!sb||!currentSession)return;
+  const uid=currentSession.user.id;
+  await sb.from('support_messages').update({read_by_user:true}).eq('user_id',uid).eq('sender','admin').eq('read_by_user',false);
+  const badge=document.querySelector('#navSupportCount');
+  if(badge)badge.style.display='none';
 }
 function subscribeSupport(){
   if(!sb||supportChannel||!currentSession)return;
