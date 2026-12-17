@@ -825,7 +825,7 @@ body.light .notify-msg.err{color:#8f6200}
 </div><div id="sourceList" class="empty">טוען מקורות...</div></section>
 <section class="card admin-panel" id="healthPanel"><div class="card-head"><h2>סטטיסטיקה</h2><button class="pill" id="allStatsBtn" style="display:none">לסטטיסטיקה המלאה</button><button class="pill" id="refreshHealth">רענון</button></div>
 <div id="healthBody" class="empty">טוען...</div></section>
-<section class="card admin-panel" id="supportPanel"><div class="card-head"><h2>תמיכה טכנית</h2><span id="supportStatusMsg"></span></div>
+<section class="card admin-panel" id="supportPanel"><div class="card-head"><h2>תמיכה טכנית</h2><span id="supportStatusMsg"></span><button class="ghost-btn" id="supportDeleteBtn">מחיקת השיחה</button></div>
 <div id="supportThread" class="sup-thread"><div class="empty">טוען פנייה...</div></div>
 <div class="sup-compose">
 <textarea id="supportBody" rows="3" placeholder="כתבו כאן את הבעיה או השאלה שלכם..."></textarea>
@@ -838,6 +838,7 @@ body.light .notify-msg.err{color:#8f6200}
 <div class="sup-admin-grid">
 <div id="supportThreadList" class="sup-thread-list empty">טוען פניות...</div>
 <div class="sup-admin-selected">
+<button class="ghost-btn" id="supportAdminDeleteBtn" style="display:none">מחיקת השיחה</button>
 <div id="supportAdminThread" class="sup-thread"><div class="empty">בחרו פנייה מהרשימה</div></div>
 <div class="sup-compose" id="supportAdminCompose" style="display:none">
 <textarea id="supportAdminBody" rows="3" placeholder="כתבו תשובה..."></textarea>
@@ -2367,6 +2368,12 @@ document.querySelector('#supportSendBtn').addEventListener('click',async()=>{
 document.querySelector('#supportFile').addEventListener('change',e=>{
   document.querySelector('#supportFileNames').textContent=Array.from(e.target.files||[]).map(f=>f.name).join(', ');
 });
+document.querySelector('#supportDeleteBtn').addEventListener('click',async()=>{
+  if(!sb||!currentSession)return;
+  if(!window.confirm('למחוק את כל השיחה? לא ניתן לשחזר.'))return;
+  await sb.from('support_messages').delete().eq('user_id',currentSession.user.id);
+  loadSupportMessages();
+});
 
 /* תמיכה טכנית — צד מנהל: "פניות הקהל" */
 function supportThreadItemHtml(t){
@@ -2395,6 +2402,7 @@ async function selectSupportThread(userId,email){
   supportAdminSelectedUser=userId;
   document.querySelectorAll('#supportThreadList .sup-thread-item').forEach(x=>x.classList.toggle('active',x.dataset.user===userId));
   document.querySelector('#supportAdminCompose').style.display='';
+  document.querySelector('#supportAdminDeleteBtn').style.display='';
   const res=await sb.from('support_messages').select('*').eq('user_id',userId).order('created_at',{ascending:true});
   await renderSupportThread('#supportAdminThread',res.data||[]);
   await sb.from('support_messages').update({read_by_admin:true}).eq('user_id',userId).eq('sender','user').eq('read_by_admin',false);
@@ -2420,7 +2428,7 @@ document.querySelector('#supportAdminSendBtn').addEventListener('click',async()=
   const btn=document.querySelector('#supportAdminSendBtn');
   btn.disabled=true;msgEl.textContent='שולח...';
   const media=await uploadSupportFiles(files,supportAdminSelectedUser);
-  const ins=await sb.from('support_messages').insert({user_id:supportAdminSelectedUser,sender:'admin',body,media,read_by_admin:true,email:currentSession.user.email});
+  const ins=await sb.from('support_messages').insert({user_id:supportAdminSelectedUser,sender:'admin',body,media,read_by_admin:true,email:getDisplayName(currentSession.user)});
   btn.disabled=false;
   if(ins.error){msgEl.textContent='שליחה נכשלה, נסו שוב';return}
   bodyEl.value='';fileEl.value='';document.querySelector('#supportAdminFileNames').textContent='';
@@ -2429,6 +2437,16 @@ document.querySelector('#supportAdminSendBtn').addEventListener('click',async()=
 });
 document.querySelector('#supportAdminFile').addEventListener('change',e=>{
   document.querySelector('#supportAdminFileNames').textContent=Array.from(e.target.files||[]).map(f=>f.name).join(', ');
+});
+document.querySelector('#supportAdminDeleteBtn').addEventListener('click',async()=>{
+  if(!sb||!supportAdminSelectedUser)return;
+  if(!window.confirm('למחוק את כל השיחה עם המשתמש הזה? לא ניתן לשחזר.'))return;
+  await sb.from('support_messages').delete().eq('user_id',supportAdminSelectedUser);
+  supportAdminSelectedUser=null;
+  document.querySelector('#supportAdminCompose').style.display='none';
+  document.querySelector('#supportAdminDeleteBtn').style.display='none';
+  document.querySelector('#supportAdminThread').innerHTML='<div class="empty">בחרו פנייה מהרשימה</div>';
+  loadSupportAdminThreads();
 });
 
 
